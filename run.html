@@ -5,19 +5,19 @@
 <style>
 html,body{margin:0;height:100%;background:#030208;overflow:hidden;font-family:"Noto Sans KR",system-ui,sans-serif;color:#f2f2f2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;touch-action:none}
-.top{position:fixed;left:0;right:0;top:0;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:3}
+.top{position:fixed;left:0;right:0;top:57px;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:3}
 .dist{font-size:40px;font-weight:900;line-height:1;text-shadow:0 0 16px var(--c)}.dist small{font-size:15px;font-weight:700;margin-left:2px}
 .st{font-size:12px;color:#a9a2c9;margin-top:5px;white-space:nowrap}
 .rt{display:flex;gap:6px;pointer-events:auto}
 .chip{font:inherit;font-size:14px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:7px 11px;cursor:pointer}
 .chip.pop{animation:pop .4s}@keyframes pop{40%{transform:scale(1.3)}}
 /* 좀비 거리 · 부스터 게이지 */
-.bars{position:fixed;left:14px;right:14px;top:84px;pointer-events:none;z-index:3}
+.bars{position:fixed;left:14px;right:14px;top:142px;pointer-events:none;z-index:3}
 .bar{display:flex;align-items:center;gap:8px;font-size:12px;color:#c9c2e6;margin-bottom:6px}.bar b{width:62px;font-weight:700;white-space:nowrap}
 .bar i{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.bar s{display:block;height:100%;border-radius:9px;transition:width .2s}
 #zb{background:linear-gradient(90deg,#FF2A2A,#FFD21F,#2EDB57)}#fb{background:linear-gradient(90deg,#FF3D9A,#FFD21F)}
 .vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(255,30,40,.0);transition:box-shadow .3s;z-index:2}
-.qc{position:fixed;left:50%;top:134px;width:min(78vw,300px);transform:translateX(-50%) scale(0);background:rgba(12,9,30,.95);border:1.5px solid #7CF5FF;border-radius:20px;padding:10px 11px 9px;box-shadow:0 0 26px rgba(124,245,255,.4);z-index:5;visibility:hidden;box-sizing:border-box}
+.qc{position:fixed;left:50%;top:205px;width:min(78vw,300px);transform:translateX(-50%) scale(0);background:rgba(12,9,30,.95);border:1.5px solid #7CF5FF;border-radius:20px;padding:10px 11px 9px;box-shadow:0 0 26px rgba(124,245,255,.4);z-index:5;visibility:hidden;box-sizing:border-box}
 .qc.on{visibility:visible;animation:boing .5s cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes boing{0%{transform:translateX(-50%) scale(.2)}60%{transform:translateX(-50%) scale(1.06)}100%{transform:translateX(-50%) scale(1)}}
 .qc .who{font-size:11px;color:#c9c2e6;margin-bottom:4px}.qc .qq{font-size:15px;font-weight:800;line-height:1.4;margin-bottom:4px}
@@ -25,14 +25,20 @@ canvas{display:block;touch-action:none}
 .qc .opt.ok{background:rgba(46,219,87,.25);border-color:#2EDB57}.qc .opt.no{border-color:#FF2A2A;color:#FF2A2A;animation:sh .3s}
 @keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:21px;font-weight:900;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap;text-shadow:0 0 14px currentColor;z-index:4}.toast.on{opacity:1;transform:translate(-50%,-90%)}
-.ov{position:fixed;inset:0;background:rgba(3,2,8,.82);z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
+.ov{position:fixed;inset:57px 0 0 0;background:rgba(3,2,8,.82);z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
 .ov.on{display:flex}.ov h2{margin:0;font-size:28px}.ov p{margin:0;color:#c9c2e6;font-size:14px;line-height:1.6}
 .ov .big{font:inherit;font-size:17px;font-weight:800;color:#05030f;background:#7CF5FF;border:0;border-radius:99px;padding:13px 28px;box-shadow:0 0 22px rgba(124,245,255,.6);cursor:pointer;margin-top:6px}
 .ov .w{width:min(84vw,320px);border-radius:16px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);display:flex;justify-content:space-between;align-items:center;font-size:15px;cursor:pointer;box-sizing:border-box}
 .ov .w small{font-size:12px;color:#8d86ad}.ov .w.open{border-color:var(--c);box-shadow:0 0 16px var(--g)}.ov .w.lock{color:#5f5880;cursor:default}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(6,4,16,.94);border-top:1px solid rgba(255,255,255,.08);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:3}.tabs a{flex:1;text-align:center;font-size:13px;color:#7d7699;padding:6px}.tabs a.on{color:#fff;font-weight:700}
-.tip{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);font-size:13px;color:#c9c2e6;background:rgba(20,14,40,.75);border:1px solid rgba(255,255,255,.14);padding:8px 14px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .5s;z-index:3}
-</style></head><body>
+.tip{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:#c9c2e6;background:rgba(20,14,40,.75);border:1px solid rgba(255,255,255,.14);padding:8px 14px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .5s;z-index:3}
+.ddbar{position:fixed;left:0;right:0;top:0;height:57px;box-sizing:border-box;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #efeeea;color:#2a2522;z-index:8}
+.ddbar .ham{width:40px;height:40px;border:0;background:none;position:relative;padding:0}.ddbar .ham i,.ddbar .ham i::before,.ddbar .ham i::after{position:absolute;left:10px;width:20px;height:2.4px;border-radius:2px;background:#2a2522;content:""}.ddbar .ham i{top:19px}.ddbar .ham i::before{left:0;top:-7px}.ddbar .ham i::after{left:0;top:7px}
+.ddbar nav{display:flex;gap:4px;width:172px;padding:4px;border-radius:14px;background:rgba(127,127,127,.2);box-sizing:border-box}
+.ddbar nav a{flex:1;display:flex;align-items:center;justify-content:center;height:34px;padding:0 0 3px;box-sizing:border-box;border-radius:10px;font:400 15px "Do Hyeon","Noto Sans KR",sans-serif;text-decoration:none;color:#111}.ddbar nav a.on{background:#111;color:#fff}
+.ddbar .me{width:40px;height:40px;border-radius:50%;background:#FFD83A;display:flex;align-items:center;justify-content:center;font-size:22px}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap"></head><body>
+<div class="ddbar"><button class="ham" aria-label="메뉴"><i></i></button><nav aria-label="퀴즈와 게임"><a href="#">🧠 퀴즈</a><a href="#" class="on">🐱 달려</a></nav><span class="me" id="me">🐱</span></div>
 <div class="vig" id="vig"></div>
 <div class="top"><div><div class="dist" id="dist">0<small>m</small></div><div class="st" id="st"></div></div><div class="rt"><span class="chip" id="fr">🍎 0</span><button class="chip" id="mapb">🗺️</button></div></div>
 <div class="bars"><div class="bar"><b id="zt">🐀 14m</b><i><s id="zb"></s></i></div><div class="bar"><b>⚡ 부스터</b><i><s id="fb"></s></i></div></div>
@@ -43,7 +49,6 @@ canvas{display:block;touch-action:none}
 <div class="ov" id="over"><h2>🐀 잡혔어요!</h2><p id="ovp"></p><button class="big" id="again">다시 달리기</button><button class="chip" id="ovmap">🗺️ 지도</button></div>
 <div class="ov" id="clear"><h2 id="clh">1단계 클리어!</h2><p id="clp"></p><button class="big" id="next">다음 단계로</button></div>
 <div class="ov" id="map"><h2 style="font-size:19px">달리기 지도</h2><div id="mapl" style="display:flex;flex-direction:column;gap:8px;align-items:center"></div><button class="chip" id="mapx">닫기</button></div>
-<nav class="tabs"><a>🧠 퀴즈</a><a class="on">🏃 달려</a></nav>
 <script src="lib/three.min.js"></script>
 <script>
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));document.body.prepend(R.domElement);
@@ -155,7 +160,7 @@ function HUD(){const P=STAGES[SI];$('dist').innerHTML=Math.floor(distM)+'<small>
  $('vig').style.boxShadow='inset 0 0 120px 30px rgba(255,30,40,'+(G<6?(.55-G*.07).toFixed(2):0)+')'}
 function push(d,msg,c){G=Math.min(GMAX+2,G+d);if(msg)toast(msg,c)}
 // 탭 = 점프
-addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,.ov,.qc'))return;$('tip').style.opacity=0;if(!running||quiz)return;if(ground&&!falling){vy=8.6;ground=false;squash=-1}});
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,.ov,.qc,.ddbar'))return;$('tip').style.opacity=0;if(!running||quiz)return;if(ground&&!falling){vy=8.6;ground=false;squash=-1}});
 let squash=0;
 function ask(){quiz=true;ts=0;setExp('wide',99);const [q,ch]=QS[qi%QS.length];qi++;order=[0,1,2].sort(()=>Math.random()-.5);$('qq').textContent=q;const box=$('opts');box.innerHTML='';
  order.forEach(i=>{const b=document.createElement('button');b.className='opt';b.textContent=ch[i];b.onclick=()=>{if(!quiz)return;quiz=false;
@@ -167,7 +172,7 @@ function eat(it){it.m.parent.remove(it.m);it.gone=1;
  if(it.kind==='q'){burst(it.m.position.clone().add(new THREE.Vector3(0,0,cz)),'#7CF5FF');ask();return}
  fruits++;bump('fr');burst(new THREE.Vector3(0,cy+1,cz+.5),it.kind==='heart'?'#FF3D9A':'#FF2A2A',8);
  if(fruits%10===0){boostN++;push(12,'⚡ 부스터! 좀비 쥐가 저 멀리','#FFD21F');burst(new THREE.Vector3(0,1,cz-2),'#FFD21F',40);boostT=1.2;setExp('star',1.4);spinT=.45}}
-function chUI(){$('chp').innerHTML=Object.entries(CHARS).map(([k,o])=>`<button class="chip" data-k="${k}" style="${k===CH?'background:#fff;color:#111':''}">${o.n}</button>`).join('');$('chp').onclick=e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;CH=b.dataset.k;localStorage.setItem('qr_run_char',CH);buildChar(CH);chUI()}}chUI();
+function chUI(){$('chp').innerHTML=Object.entries(CHARS).map(([k,o])=>`<button class="chip" data-k="${k}" style="${k===CH?'background:#fff;color:#111':''}">${o.n}</button>`).join('');$('chp').onclick=e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;CH=b.dataset.k;localStorage.setItem('qr_run_char',CH);buildChar(CH);chUI()};$('me').textContent=CHARS[CH].n.split(' ')[0]}chUI();$('me').textContent=CHARS[CH].n.split(' ')[0];
 let AT=0,boostT=0,spinT=0,yaw=-1.57,yawT=-1.57,yawNext=0;
 function start(si){SI=si;const P=STAGES[SI];segs.forEach(s=>S.remove(s.g));segs=[];genZ=-12;segN=0;cz=0;cy=0;vy=0;ground=true;v=P.v;G=14;fruits=0;distM=0;falling=0;stumble=0;quiz=false;ts=1;
  S.fog.color.set(P.fog);S.background.set(P.fog).multiplyScalar(.45);spores.forEach(s=>s.material.color.set([P.a,P.b,'#ffffff'][Math.floor(Math.random()*3)]));
