@@ -197,9 +197,9 @@ function stageClear(){running=false;quiz=false;ts=1;$('qc').classList.remove('on
  $('clh').textContent=(SI+1)+'단계 클리어!';$('clp').innerHTML=SI+1<STAGES.length?'지도에 <b>'+STAGES[SI+1].n+'</b> 이(가) 열렸어요 🔓':'모든 단계를 깼어요! 🎉';$('next').style.display=SI+1<STAGES.length?'':'none';$('clear').classList.add('on')}
 /* ── 달리기 지도: 떠 있는 섬 7개 · 다리 · 잠긴 섬엔 3D 자물쇠 · 옆으로 밀어서 보기 ── */
 const MAPR=new THREE.WebGLRenderer({canvas:$('mapc'),antialias:true});MAPR.setPixelRatio(Math.min(2,devicePixelRatio));
-const MS=new THREE.Scene;MS.background=new THREE.Color('#05040f');MS.fog=new THREE.Fog('#05040f',16,40);
+const MS=new THREE.Scene;MS.background=new THREE.Color('#05040f');MS.fog=new THREE.Fog('#05040f',20,46);
 MS.add(new THREE.HemisphereLight(0xd8d2ff,0x1a1030,.95));{const d=new THREE.DirectionalLight(0xffffff,.75);d.position.set(5,12,8);MS.add(d)}
-const MC=new THREE.PerspectiveCamera(44,1,.1,120);const GAP=8,ISL=[],MANIM=[];
+const MC=new THREE.PerspectiveCamera(44,1,.1,120);const GAP=7,ISL=[],MANIM=[];
 const MM=(c,e=.12,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c,emissive:new THREE.Color(c).multiplyScalar(e),flatShading:true},o||{}));
 const mk=(geo,m,x,y,z,par)=>{const k=new THREE.Mesh(geo,m);k.position.set(x,y,z);par.add(k);return k};
 const DECO=[
@@ -227,7 +227,7 @@ function mapCard(){const i=mSel,P=STAGES[i],open=i<unlocked;[...$('mdots').child
 function drawMap(){mSel=Math.min(SI,unlocked-1);camT=camX=mSel*GAP;ISL.forEach((o,i)=>{const open=i<unlocked;o.lock.visible=!open;o.bd.visible=open;if(o.br)o.br.children.forEach(m=>{m.material.transparent=true;m.material.opacity=i<unlocked?1:.45})});mapCard();$('map').classList.add('on');mapOn=true;mfit();requestAnimationFrame(mloop)}
 function mfit(){const w=innerWidth,h=innerHeight;MAPR.setSize(w,h,false);MC.aspect=w/h;MC.updateProjectionMatrix()}addEventListener('resize',()=>mapOn&&mfit());
 let mprev=0;function mloop(now){if(!mapOn||!$('map').classList.contains('on')){mapOn=false;return}const t=now/1000;if(!drag)camX+=(camT-camX)*.12;
- const sel=ISL[Math.max(0,Math.min(ISL.length-1,Math.round(camX/GAP)))];MC.position.set(camX-1.2,6.2,sel.g.position.z+13.5);MC.lookAt(camX,.6,sel.g.position.z*.6);
+ const sel=ISL[Math.max(0,Math.min(ISL.length-1,Math.round(camX/GAP)))];MC.position.set(camX-1.5,8.2,sel.g.position.z+18.5);MC.lookAt(camX,.6,sel.g.position.z*.6);
  ISL.forEach((o,i)=>{o.g.position.y=o.y0+Math.sin(t*1.1+i)*.15;o.lock.rotation.y=t*1.4;o.lock.position.y=3.1+Math.sin(t*2+i)*.12;o.bd.position.y=3.3+Math.sin(t*2+i)*.1});MANIM.forEach(f=>f(t));
  MAPR.render(MS,MC);requestAnimationFrame(mloop)}
 $('mapc').addEventListener('pointerdown',e=>{drag={x:e.clientX,c:camX,t:performance.now()};$('mapc').setPointerCapture(e.pointerId)});
