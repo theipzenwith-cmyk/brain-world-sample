@@ -148,8 +148,8 @@ let prev=performance.now(),litN=0;const tmp=new THREE.Vector3;
  EYES.forEach(e=>{e.lookAt(CAM.position);e.userData.b-=dt;if(e.userData.b<0){e.scale.y=Math.max(.1,e.scale.y-dt*20);if(e.userData.b<-.12){e.userData.b=rnd(2,6)}}else e.scale.y=Math.min(1,e.scale.y+dt*12)});
  spores.forEach(s=>{s.material.opacity=.45+.4*Math.sin(t*1.5+s.userData.p)});
  // 카메라: 뒤 위에서 따라감 · 위쪽 = 별 바깥
- const want=mp.clone().addScaledVector(me.n,5).addScaledVector(me.f,-7.5);CAM.position.lerp(want,1-Math.pow(.03,dt));CAM.up.lerp(me.n,1-Math.pow(.03,dt)).normalize();
- CAM.lookAt(tmp.copy(mp).addScaledVector(me.n,1.3).addScaledVector(me.f,2.5));
+ const want=mp.clone().addScaledVector(me.n,8.5).addScaledVector(me.f,-9.5);CAM.position.lerp(want,1-Math.pow(.03,dt));CAM.up.lerp(me.n,1-Math.pow(.03,dt)).normalize();
+ CAM.lookAt(tmp.copy(mp).addScaledVector(me.n,.6).addScaledVector(me.f,4));
  key.position.copy(CAM.position).addScaledVector(me.n,8);key.target.position.copy(mp);
  R.render(S,CAM);requestAnimationFrame(f)})(performance.now());
 // 처음 카메라 바로 자리
