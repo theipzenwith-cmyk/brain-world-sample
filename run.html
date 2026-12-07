@@ -43,9 +43,9 @@ canvas{display:block;touch-action:none}
 <div class="top"><div><div class="dist" id="dist">0<small>m</small></div><div class="st" id="st"></div></div><div class="rt"><span class="chip" id="fr">🍎 0</span><button class="chip" id="mapb">🗺️</button></div></div>
 <div class="bars"><div class="bar"><b id="zt">🐀 14m</b><i><s id="zb"></s></i></div><div class="bar"><b>⚡ 부스터</b><i><s id="fb"></s></i></div></div>
 <div class="tip" id="tip">톡 = 점프 · 허들·낭떠러지를 넘어요</div>
-<div class="qc" id="qc"><div class="who">❓ 문제를 맞히면 좀비 쥐가 멀어져요</div><div class="qq" id="qq"></div><div id="opts"></div></div>
+<div class="qc" id="qc"><div class="who">❓ 틀리면 좀비 쥐가 앙! 깨물어요</div><div class="qq" id="qq"></div><div id="opts"></div></div>
 <div class="toast" id="toast"></div>
-<div class="ov on" id="start"><h2 id="sh">1단계 · 뇌 속 숲</h2><p>뒤에서 <b>좀비 쥐</b>가 쫓아와요!<br>톡 누르면 점프 · ❓ 를 먹으면 문제<br>맞히면 좀비가 멀어지고, 🍎❤️ 10개면 부스터!</p><div id="chp" style="display:flex;gap:8px;justify-content:center;margin:0 0 14px"></div><button class="big" id="go">달리기 시작</button></div>
+<div class="ov on" id="start"><h2 id="sh">1단계 · 뇌 속 숲</h2><p>뒤에서 <b>좀비 쥐</b>가 쫓아와요!<br>톡 누르면 점프 · ❓ 를 먹으면 문제<br>틀리면 좀비 쥐가 <b>앙!</b> 깨물어요 · 🍎❤️ 10개면 부스터!</p><div id="chp" style="display:flex;gap:8px;justify-content:center;margin:0 0 14px"></div><button class="big" id="go">달리기 시작</button></div>
 <div class="ov" id="over"><h2>🐀 잡혔어요!</h2><p id="ovp"></p><button class="big" id="again">다시 달리기</button><button class="chip" id="ovmap">🗺️ 지도</button></div>
 <div class="ov" id="clear"><h2 id="clh">1단계 클리어!</h2><p id="clp"></p><button class="big" id="next">다음 단계로</button></div>
 <div class="ov" id="map"><h2 style="font-size:19px">달리기 지도</h2><div id="mapl" style="display:flex;flex-direction:column;gap:8px;align-items:center"></div><button class="chip" id="mapx">닫기</button></div>
@@ -86,10 +86,14 @@ function addSeg(type){const P=STAGES[SI],z0=genZ,g=new THREE.Group;g.position.z=
  if(type==='gapItems'){}
  if(type==='q'){const m=itemMesh('q');m.position.set(0,.9,SEG/2);g.add(m);s.items.push({m,kind:'q',z:z0+SEG/2,y:.9})}
  segs.push(s);genZ+=SEG;segN++;return s}
+function bridgeAhead(){const P=STAGES[SI];for(const q of segs){if(q.type==='gap'&&q.z0<cz+9&&q.z1>cz-1){q.type='bridge';const b=new THREE.Group;b.position.set(0,0,SEG/2);q.g.add(b);
+ for(let i=0;i<7;i++){const k=BX(2.6,.22,SEG/7-.08,new THREE.MeshLambertMaterial({color:P.a,emissive:new THREE.Color(P.a).multiplyScalar(.7),transparent:true,opacity:.9}),0,-.11,-SEG/2+(i+.5)*SEG/7,b);k.scale.set(.01,1,1);k.userData.d=i*.06}
+ b.add(at(glow(P.a,3,.5),0,0,0));BRIDGES.push({b,t:0})}}}
+const BRIDGES=[];
 function addArcOverGap(gs){if(Math.random()<.5)return;const kind=Math.random()<.5?'heart':'apple';[.5].forEach((o,i)=>{const m=itemMesh(kind);const y=1.9;m.position.set(0,y,SEG/2+o*1.1);gs.g.add(m);gs.items.push({m,kind,z:gs.z0+SEG/2+o*1.1,y})})}
 function gen(){while(genZ<cz+90){const n=segN;let t='normal';
  if(n<5)t='normal';else{const prev=segs[segs.length-1].type;const r=Math.random();
-  if(n%9===0)t='q';else if(prev==='gap'||prev==='hurdle')t=r<.4?'items':'normal';else t=r<.24?'hurdle':r<.42?'gap':r<.52?'items':'normal'}
+  if(n%9===0)t='q';else if(prev==='gap'||prev==='hurdle'||prev==='q')t=r<.4?'items':'normal';else t=r<.24?'hurdle':r<.42?'gap':r<.52?'items':'normal'}
  const s=addSeg(t);if(t==='gap')addArcOverGap(s)}
  while(segs.length&&segs[0].z1<cz-25){S.remove(segs[0].g);segs.shift()}}
 function segAt(z){for(const s of segs)if(z>=s.z0&&z<s.z1)return s;return null}
@@ -164,17 +168,17 @@ addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button
 let squash=0;
 function ask(){quiz=true;ts=0;setExp('wide',99);const [q,ch]=QS[qi%QS.length];qi++;order=[0,1,2].sort(()=>Math.random()-.5);$('qq').textContent=q;const box=$('opts');box.innerHTML='';
  order.forEach(i=>{const b=document.createElement('button');b.className='opt';b.textContent=ch[i];b.onclick=()=>{if(!quiz)return;quiz=false;
-  if(i===0){b.classList.add('ok');push(6,'정답! 좀비 쥐가 멀어져요 🐀💨','#2EDB57');setExp('heart',1.2);spinT=.45;burst(cat.position.clone().add(new THREE.Vector3(0,1.2,0)),'#2EDB57')}
-  else{b.classList.add('no');[...box.children].forEach((x,j)=>{if(order[j]===0)x.classList.add('ok')});G-=4;setExp('angry',1);toast('땡! 좀비가 다가와요','#FF2A2A')}
-  setTimeout(()=>{$('qc').classList.remove('on');ts=1;expLock=Math.min(expLock,1.2)},i===0?450:1100)};box.appendChild(b)});
+  if(i===0){b.classList.add('ok');push(5,'정답! 휴~ 조금 멀어졌어요 💨','#2EDB57');setExp('heart',1.2);spinT=.45;burst(cat.position.clone().add(new THREE.Vector3(0,1.2,0)),'#2EDB57')}
+  else{b.classList.add('no');[...box.children].forEach((x,j)=>{if(order[j]===0)x.classList.add('ok')});nibT=1.3;setExp('dizzy',1.6);toast('앙! 냠냠 🐭💕','#FF7AB6')}
+  setTimeout(()=>{$('qc').classList.remove('on');ts=1;bridgeAhead();expLock=Math.min(expLock,1.2)},i===0?450:1100)};box.appendChild(b)});
  const qc=$('qc');qc.classList.remove('on');void qc.offsetWidth;qc.classList.add('on')}
 function eat(it){it.m.parent.remove(it.m);it.gone=1;
  if(it.kind==='q'){burst(it.m.position.clone().add(new THREE.Vector3(0,0,cz)),'#7CF5FF');ask();return}
  fruits++;bump('fr');burst(new THREE.Vector3(0,cy+1,cz+.5),it.kind==='heart'?'#FF3D9A':'#FF2A2A',8);
  if(fruits%10===0){boostN++;push(12,'⚡ 부스터! 좀비 쥐가 저 멀리','#FFD21F');burst(new THREE.Vector3(0,1,cz-2),'#FFD21F',40);boostT=1.2;setExp('star',1.4);spinT=.45}}
 function chUI(){$('chp').innerHTML=Object.entries(CHARS).map(([k,o])=>`<button class="chip" data-k="${k}" style="${k===CH?'background:#fff;color:#111':''}">${o.n}</button>`).join('');$('chp').onclick=e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;CH=b.dataset.k;localStorage.setItem('qr_run_char',CH);buildChar(CH);chUI()};$('me').textContent=CHARS[CH].n.split(' ')[0]}chUI();$('me').textContent=CHARS[CH].n.split(' ')[0];
-let AT=0,boostT=0,spinT=0,yaw=-1.57,yawT=-1.57,yawNext=0;
-function start(si){SI=si;const P=STAGES[SI];segs.forEach(s=>S.remove(s.g));segs=[];genZ=-12;segN=0;cz=0;cy=0;vy=0;ground=true;v=P.v;G=14;fruits=0;distM=0;falling=0;stumble=0;quiz=false;ts=1;
+let nibT=0,AT=0,boostT=0,spinT=0,yaw=-1.57,yawT=-1.57,yawNext=0;
+function start(si){SI=si;BRIDGES.length=0;nibT=0;const P=STAGES[SI];segs.forEach(s=>S.remove(s.g));segs=[];genZ=-12;segN=0;cz=0;cy=0;vy=0;ground=true;v=P.v;G=14;fruits=0;distM=0;falling=0;stumble=0;quiz=false;ts=1;
  S.fog.color.set(P.fog);S.background.set(P.fog).multiplyScalar(.45);spores.forEach(s=>s.material.color.set([P.a,P.b,'#ffffff'][Math.floor(Math.random()*3)]));
  gen();HUD();['start','over','clear','map'].forEach(id=>$(id).classList.remove('on'));$('qc').classList.remove('on');running=true;CAM.position.set(-11,3.5,cz+2)}
 function gameOver(){running=false;quiz=false;ts=1;$('qc').classList.remove('on');const P=STAGES[SI],k='s'+SI;best[k]=Math.max(best[k]||0,Math.floor(distM));localStorage.setItem('qr_run_best',JSON.stringify(best));
@@ -206,7 +210,7 @@ let prev=performance.now();CAM.position.set(-11,3.5,2);
   if(G<=0){G=0;HUD();gameOver()}else if(distM>=P.goal)stageClear();
   gen();HUD()}
  // 냥이
- cat.position.set(0,cy,cz);const frz=ts===0&&running;ICE.material.opacity+=((frz?.32:0)-ICE.material.opacity)*.25;ICEW.material.opacity=ICE.material.opacity*2.5;if(!frz)AT+=rdt;const run=running&&ground&&!falling;const sw=run?Math.sin(AT*16)*.9:0;legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=ground?-sw:-2.6;armR.rotation.x=ground?sw:-2.6;head.position.y=1.65+(run?Math.abs(Math.sin(AT*16))*.05:0);tail.rotation.y=Math.sin(t*8)*.5;
+ cat.position.set(0,cy,cz);const frz=ts===0&&running;if(nibT>0){cat.position.x=Math.sin(t*60)*.06}else cat.position.x=0;ICE.material.opacity+=((frz&&nibT<=0?.32:0)-ICE.material.opacity)*.25;ICEW.material.opacity=ICE.material.opacity*2.5;if(!frz)AT+=rdt;const run=running&&ground&&!falling;const sw=run?Math.sin(AT*16)*.9:0;legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=ground?-sw:-2.6;armR.rotation.x=ground?sw:-2.6;head.position.y=1.65+(run?Math.abs(Math.sin(AT*16))*.05:0);tail.rotation.y=Math.sin(t*8)*.5;
 
  if(!(ts===0&&running)){const now=t;
   if(expLock>0)expLock-=rdt;else if(now>expNext){expNext=now+.45+Math.random()*.7;
@@ -217,7 +221,11 @@ let prev=performance.now();CAM.position.set(-11,3.5,2);
  cat.rotation.x=stumble>0?.3:0;if(squash>0){squash-=rdt*5;const q=Math.max(0,squash);cat.scale.set(.85*(1+q*.2),.85*(1-q*.22),.85*(1+q*.2))}else cat.scale.setScalar(.85);
  if(run&&Math.random()<.25){const s=glow('#FFD21F',.2,.5);s.position.set(rnd(-.15,.15),cy+.15,cz-.3);s.userData.v=new THREE.Vector3(0,.4,-1);S.add(s);sparks.push(s)}
  // 좀비 쥐 위치: 거리 G 만큼 뒤 (가까우면 화면 아래로 보임)
- rats.forEach((r,i)=>{const back=Math.max(1,1+G*.13)+i*.9,x=[0,.7,-.5][i];r.g.position.set(x,0,cz-back);const k=t*14+i;r.legs.forEach((l,j)=>l.rotation.x=Math.sin(k+(j%2?Math.PI:0))*.8);r.g.position.y=Math.abs(Math.sin(k))*.12;r.tl.rotation.y=Math.sin(t*6+i)*.5});
+ if(nibT>0){nibT-=rdt;if(nibT<=0){G=Math.max(2.5,G-7);burst(cat.position.clone().add(new THREE.Vector3(0,1.4,0)),'#FF7AB6',22)}}
+ for(const B of BRIDGES){B.t+=rdt;B.b.children.forEach(k=>{if(k.userData.d!==undefined)k.scale.x=Math.min(1,Math.max(.01,(B.t-k.userData.d)*6))})}
+ rats.forEach((r,i)=>{const back=Math.max(1,1+G*.13)+i*.9,x=[0,.7,-.5][i];
+  if(nibT>0){const o=[[0,1.9,-.1],[.5,1.0,-.35],[-.5,1.0,.3]][i],hop=Math.abs(Math.sin(t*18+i*2))*.25;r.g.position.set(o[0],cy+o[1]+hop,cz+o[2]);r.g.rotation.x=-.4;r.g.scale.setScalar(.55)}
+  else{r.g.position.set(x,0,cz-back);r.g.rotation.x=0;r.g.scale.setScalar(.8)}const k=t*14+i;r.legs.forEach((l,j)=>l.rotation.x=Math.sin(k+(j%2?Math.PI:0))*.8);if(nibT<=0)r.g.position.y=Math.abs(Math.sin(k))*.12;r.tl.rotation.y=Math.sin(t*6+i)*.5});
  // 카메라: 냥이 뒤 위 · 냥이는 가운데
  const tc=new THREE.Vector3(-11,3.5+cy*.35,cz+2);CAM.position.lerp(tc,1-Math.pow(.0005,rdt));CAM.lookAt(0,3.3+cy*.3,cz+2);
  spores.forEach(p=>{if(p.position.z<cz-10)p.position.z+=90;p.material.opacity=.4+.4*Math.sin(t*1.5+p.userData.p)});
