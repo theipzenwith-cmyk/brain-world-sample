@@ -153,7 +153,7 @@ function answer(i,btn){if(state!=='quiz')return;const fl=floors[F],br=fl.br[i];
   bubble('<em>앗, 가시덩굴!</em><br>정답은 <b>'+curQ.ch[0]+'</b><br><small style="color:#a9a2c9">'+curQ.ex+'</small>')}}
 const shards=[];
 function breakGate(g){g.broken=1;g.thorns.forEach(t=>{t.userData.v=new THREE.Vector3(rnd(-2,2),rnd(1,4),rnd(-2,0));shards.push(t)});
- for(let i=0;i<26;i++){const s=glow(pal(F).b,rnd(.2,.5),1);s.position.set(rnd(-3,3),g.position.y,0);s.userData.v=new THREE.Vector3(rnd(-2,2),rnd(1,4),rnd(-1,1));S.add(s);sparks.push(s)}g.children[0].visible=false;g.children[g.children.length-1].visible=false}
+ for(let i=0;i<26;i++){const s=glow(pal(F).b,rnd(.2,.5),1);s.position.set(rnd(-3,3),g.g.position.y,0);s.userData.v=new THREE.Vector3(rnd(-2,2),rnd(1,4),rnd(-1,1));S.add(s);sparks.push(s)}g.g.children[0].visible=false;g.g.children[g.g.children.length-1].visible=false}
 const sparks=[];
 // 10층마다 구간 전환 + 새 친구 인사 · 도감 등록
 let npcs=[];
