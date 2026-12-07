@@ -70,7 +70,7 @@ const pal=k=>PAL[Math.floor(k/10)%PAL.length];
 const CL=(c,e=.3)=>new THREE.MeshStandardMaterial({color:c,roughness:.45,emissive:new THREE.Color(c).multiplyScalar(e)});
 function capsule(r,len){const p=[];for(let i=0;i<=8;i++){const a=-Math.PI/2+i/8*Math.PI/2;p.push(new THREE.Vector2(Math.cos(a)*r+1e-4,Math.sin(a)*r-len/2))}for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;p.push(new THREE.Vector2(Math.cos(a)*r+1e-4,Math.sin(a)*r+len/2))}return new THREE.LatheGeometry(p,20)}
 const M=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);par.add(m);return m};
-const EW=new THREE.MeshStandardMaterial({color:'#fff',roughness:.2,emissive:'#666'}),EB=new THREE.MeshBasicMaterial({color:'#120f1c'});const EYES=[];
+const EW=new THREE.MeshStandardMaterial({color:'#fff',roughness:.2,emissive:'#c8c8c8'}),EB=new THREE.MeshBasicMaterial({color:'#120f1c'});const EYES=[];
 function eye(par,x,y,z,r){const g=new THREE.Group;g.position.set(x,y,z);par.add(g);g.add(new THREE.Mesh(new THREE.SphereGeometry(r,16,12),EW));const p=new THREE.Mesh(new THREE.SphereGeometry(r*.48,12,8),EB);p.position.z=r*.64;g.add(p);g.userData.b=rnd(2,5);EYES.push(g);return g}
 const FRIENDS=[
  ['쌓기',(c1,c2)=>{const g=new THREE.Group;M(new THREE.SphereGeometry(.5,22,16),CL(c1),0,.5,0,g);const b=M(new THREE.SphereGeometry(.38,22,16),CL(c2),0,1.2,0,g);M(new THREE.SphereGeometry(.27,20,14),CL(c1),0,1.72,0,g);M(new THREE.ConeGeometry(.16,.4,18),CL(c2),0,2.12,0,g);eye(b,-.14,.08,.31,.12);eye(b,.14,.08,.31,.12);return g}],
@@ -108,7 +108,7 @@ const spores=[];for(let i=0;i<120;i++){const s=glow(['#8B5CFF','#4F7BFF','#7CF5F
 const FUR='#ffa27a',CREAM='#ffe6d4',CS=.85;
 const NOISE=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const d=x.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=Math.random()*255}x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(9,9);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t})();
 function furry(geo,col,par,n=18,len=.17){ // 털: 같은 모양을 조금씩 크게 겹치고 바깥 겹일수록 듬성듬성 (shell fur)
- const g=new THREE.Group;par.add(g);g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.55,emissive:new THREE.Color(col).multiplyScalar(.35)})));
+ const g=new THREE.Group;par.add(g);g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.5,emissive:new THREE.Color(col).multiplyScalar(.55)})));
  geo.computeBoundingSphere();const r=geo.boundingSphere.radius;
  n=0; // Ray 12-07 「털 하지 말고 형태만」 — 겹 털 끔 · 매끈한 점토
  for(let i=1;i<=n;i++){const k=i/n,m=new THREE.MeshLambertMaterial({color:new THREE.Color(col).lerp(new THREE.Color('#ffffff'),k*.4),emissive:new THREE.Color(col).multiplyScalar(.42+k*.35),map:NOISE,alphaTest:.12+k*.82});
