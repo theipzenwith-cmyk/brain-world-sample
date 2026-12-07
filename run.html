@@ -81,10 +81,10 @@ function addSeg(type){const P=STAGES[SI],z0=genZ,g=new THREE.Group;g.position.z=
  if(type==='gapItems'){}
  if(type==='q'){const m=itemMesh('q');m.position.set(0,.9,SEG/2);g.add(m);s.items.push({m,kind:'q',z:z0+SEG/2,y:.9})}
  segs.push(s);genZ+=SEG;segN++;return s}
-function addArcOverGap(gs){const kind=Math.random()<.5?'heart':'apple';[-.6,.5,1.6].forEach((o,i)=>{const m=itemMesh(kind);const y=[1.3,1.9,1.3][i];m.position.set(0,y,SEG/2+o*1.1);gs.g.add(m);gs.items.push({m,kind,z:gs.z0+SEG/2+o*1.1,y})})}
+function addArcOverGap(gs){if(Math.random()<.5)return;const kind=Math.random()<.5?'heart':'apple';[.5].forEach((o,i)=>{const m=itemMesh(kind);const y=1.9;m.position.set(0,y,SEG/2+o*1.1);gs.g.add(m);gs.items.push({m,kind,z:gs.z0+SEG/2+o*1.1,y})})}
 function gen(){while(genZ<cz+90){const n=segN;let t='normal';
  if(n<5)t='normal';else{const prev=segs[segs.length-1].type;const r=Math.random();
-  if(n%9===0)t='q';else if(prev==='gap'||prev==='hurdle')t=r<.4?'items':'normal';else t=r<.24?'hurdle':r<.42?'gap':r<.6?'items':'normal'}
+  if(n%9===0)t='q';else if(prev==='gap'||prev==='hurdle')t=r<.4?'items':'normal';else t=r<.24?'hurdle':r<.42?'gap':r<.52?'items':'normal'}
  const s=addSeg(t);if(t==='gap')addArcOverGap(s)}
  while(segs.length&&segs[0].z1<cz-25){S.remove(segs[0].g);segs.shift()}}
 function segAt(z){for(const s of segs)if(z>=s.z0&&z<s.z1)return s;return null}
