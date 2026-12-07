@@ -108,8 +108,9 @@ const spores=[];for(let i=0;i<120;i++){const s=glow(['#8B5CFF','#4F7BFF','#7CF5F
 const FUR='#ffa27a',CREAM='#ffe6d4',CS=.85;
 const NOISE=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const d=x.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=Math.random()*255}x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(9,9);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t})();
 function furry(geo,col,par,n=18,len=.17){ // 털: 같은 모양을 조금씩 크게 겹치고 바깥 겹일수록 듬성듬성 (shell fur)
- const g=new THREE.Group;par.add(g);g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.95,emissive:new THREE.Color(col).multiplyScalar(.45)})));
+ const g=new THREE.Group;par.add(g);g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.55,emissive:new THREE.Color(col).multiplyScalar(.35)})));
  geo.computeBoundingSphere();const r=geo.boundingSphere.radius;
+ n=0; // Ray 12-07 「털 하지 말고 형태만」 — 겹 털 끔 · 매끈한 점토
  for(let i=1;i<=n;i++){const k=i/n,m=new THREE.MeshLambertMaterial({color:new THREE.Color(col).lerp(new THREE.Color('#ffffff'),k*.4),emissive:new THREE.Color(col).multiplyScalar(.42+k*.35),map:NOISE,alphaTest:.12+k*.82});
   const sh=new THREE.Mesh(geo,m);sh.scale.setScalar(1+k*len/r);g.add(sh)}
  return g}
