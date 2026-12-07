@@ -108,9 +108,9 @@ const spores=[];for(let i=0;i<120;i++){const s=glow(['#8B5CFF','#4F7BFF','#7CF5F
 const FUR='#ffa27a',CREAM='#ffe6d4',CS=.85;
 const NOISE=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const d=x.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=Math.random()*255}x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(9,9);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t})();
 function furry(geo,col,par,n=18,len=.17){ // 털: 같은 모양을 조금씩 크게 겹치고 바깥 겹일수록 듬성듬성 (shell fur)
- const g=new THREE.Group;par.add(g);g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.95,emissive:new THREE.Color(col).multiplyScalar(.28)})));
+ const g=new THREE.Group;par.add(g);g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.95,emissive:new THREE.Color(col).multiplyScalar(.45)})));
  geo.computeBoundingSphere();const r=geo.boundingSphere.radius;
- for(let i=1;i<=n;i++){const k=i/n,m=new THREE.MeshLambertMaterial({color:new THREE.Color(col).lerp(new THREE.Color('#ffffff'),k*.4),emissive:new THREE.Color(col).multiplyScalar(.22+k*.3),map:NOISE,alphaTest:.12+k*.82});
+ for(let i=1;i<=n;i++){const k=i/n,m=new THREE.MeshLambertMaterial({color:new THREE.Color(col).lerp(new THREE.Color('#ffffff'),k*.4),emissive:new THREE.Color(col).multiplyScalar(.42+k*.35),map:NOISE,alphaTest:.12+k*.82});
   const sh=new THREE.Mesh(geo,m);sh.scale.setScalar(1+k*len/r);g.add(sh)}
  return g}
 const cat=new THREE.Group;S.add(cat);const bodyG=new THREE.Group;cat.add(bodyG);
@@ -129,7 +129,7 @@ function arm(d){const g=new THREE.Group;g.position.set(d*.56,.78,.05);bodyG.add(
 const armL=arm(-1),armR=arm(1);
 const tail=new THREE.Group;tail.position.set(0,.4,-.55);bodyG.add(tail);[[0,0,0,.13],[0,.16,-.1,.12],[0,.33,-.13,.11],[0,.5,-.1,.1]].forEach(([x,y,z,r])=>furry(new THREE.SphereGeometry(r,12,10),FUR,tail,6,.05).position.set(x,y,z));
 const tailGlow=glow('#FFD21F',.8,.9);tailGlow.position.set(0,.62,-.08);tail.add(tailGlow);
-cat.scale.setScalar(CS);const catLight=new THREE.PointLight(0xffd2b8,1.2,5);catLight.position.set(0,2,-1.4);cat.add(catLight);
+cat.scale.setScalar(CS);const catLight=new THREE.PointLight(0xffd2b8,1.6,5);catLight.position.set(0,2,-1.4);cat.add(catLight);
 // ── 퀴즈 ──
 const QS=[['태양계에서 가장 큰 행성은?',['목성','토성','지구'],'목성은 지구가 1,300개쯤 들어갈 만큼 커요'],['「일석이조」의 뜻은?',['한 번에 두 가지 이득','돌로 집을 지음','새 두 마리가 싸움'],'돌 하나로 새 두 마리를 잡는다는 말이에요'],
  ['물은 몇 도에서 얼까? (1기압)',['0도','4도','-10도'],'보통 기압에서 물은 0도에서 얼어요'],['「apple」의 뜻은?',['사과','배','포도'],'apple = 사과'],['무지개 색은 모두 몇 가지?',['7가지','5가지','9가지'],'빨·주·노·초·파·남·보, 일곱 가지예요'],
@@ -185,7 +185,7 @@ CAM.position.set(0,1.6,-7.4);
  cat.rotation.y+=((state==='quiz'?Math.PI-.35:0)-cat.rotation.y)*Math.min(1,dt*6);bodyG.scale.y=1+Math.sin(t*2.4)*.015;
  if(squash>0){squash-=dt*4;const q=Math.max(0,squash);cat.scale.set(CS*(1+q*.18),CS*(1-q*.2),CS*(1+q*.18))}
  // 카메라: 냥이가 화면 한가운데
- camT.set(cat.position.x-(state==='quiz'?1.5:0),cat.position.y+1.6,-7.4);CAM.position.lerp(camT,1-Math.pow(.015,dt));CAM.lookAt(CAM.position.x,CAM.position.y-.75,2);
+ camT.set(cat.position.x-(state==='quiz'?.85:0),cat.position.y+1.6,-7.4);CAM.position.lerp(camT,1-Math.pow(.015,dt));CAM.lookAt(CAM.position.x,CAM.position.y-.75,2);
  const P=pal(K);fogC.lerp(new THREE.Color(P.fog),dt*.8);S.fog.color.copy(fogC);S.background.copy(fogC).multiplyScalar(.45);
  far.forEach(o=>{o.tip.material.color.lerp(new THREE.Color(P.a),dt*.8);o.c.position.y+=(CAM.position.y-4+o.h/2-o.c.position.y)*dt*.3});
  spores.forEach(p=>{p.position.y+=p.userData.v*dt;if(p.position.y>CAM.position.y+14)p.position.y=CAM.position.y-8;if(p.position.y<CAM.position.y-9)p.position.y=CAM.position.y+12;p.material.opacity=.4+.4*Math.sin(t*1.5+p.userData.p)});
