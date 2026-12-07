@@ -3,7 +3,7 @@
 <title>퀴즈런 · 좀비쥐 달리기 (샘플)</title>
 
 <style>
-html,body{margin:0;height:100%;background:#030208;overflow:hidden;font-family:"Noto Sans KR",system-ui,sans-serif;color:#f2f2f2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{touch-action:none;-webkit-text-size-adjust:100%;margin:0;height:100%;background:#030208;overflow:hidden;font-family:"Noto Sans KR",system-ui,sans-serif;color:#f2f2f2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;touch-action:none}
 .top{position:fixed;left:0;right:0;top:57px;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:3}
 .dist{font-size:40px;font-weight:900;line-height:1;text-shadow:0 0 16px var(--c)}.dist small{font-size:15px;font-weight:700;margin-left:2px}
@@ -57,6 +57,7 @@ canvas{display:block;touch-action:none}
 <div class="ov mapov" id="map"><div class="mbar"><button id="mapx" aria-label="닫기"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>달리기 지도</b></div><canvas id="mapc"></canvas><div class="mdots" id="mdots"></div><div class="mcard" id="mcard"></div></div>
 <script src="lib/three.min.js"></script>
 <script>
+/* 확대 막기 (두 손가락·두 번 톡·사파리 제스처) */['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});let _lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-_lt<320&&!(e.target.closest&&e.target.closest('button')))e.preventDefault();_lt=n},{passive:false});document.addEventListener('dblclick',e=>e.preventDefault());
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));document.body.prepend(R.domElement);
 const S=new THREE.Scene;S.background=new THREE.Color('#030208');S.fog=new THREE.Fog('#05031a',16,48);
 const CAM=new THREE.PerspectiveCamera(62,1,.1,140);
