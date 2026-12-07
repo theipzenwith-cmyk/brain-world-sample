@@ -37,7 +37,7 @@ canvas{display:block;touch-action:none}
 .ddbar nav{display:flex;gap:4px;width:172px;padding:4px;border-radius:14px;background:rgba(127,127,127,.2);box-sizing:border-box}
 .ddbar nav a{flex:1;display:flex;align-items:center;justify-content:center;height:34px;padding:0 0 3px;box-sizing:border-box;border-radius:10px;font:400 15px "Do Hyeon","Noto Sans KR",sans-serif;text-decoration:none;color:#111}.ddbar nav a.on{background:#111;color:#fff}
 .ddbar .me{width:40px;height:40px;border-radius:50%;background:#FFD83A;display:flex;align-items:center;justify-content:center;font-size:22px}
-.mapov{inset:0!important;padding:0!important;background:#05040f!important;z-index:9;display:none}.mapov.on{display:block}
+.mapov{inset:57px 0 0 0!important;padding:0!important;background:#05040f!important;z-index:9;display:none}.mapov.on{display:block}
 .mbar{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:4px;padding:0 6px;z-index:2;color:#fff}.mbar button{width:44px;height:44px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}.mbar b{font-size:18px;font-weight:800}
 #mapc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .mdots{position:absolute;left:0;right:0;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;z-index:2}.mdots i{width:7px;height:7px;border-radius:9px;background:rgba(255,255,255,.22);transition:.2s}.mdots i.on{width:20px;background:#fff}
@@ -283,7 +283,7 @@ function mapCard(){const i=mSel,P=STAGES[i],open=i<unlocked;[...$('mdots').child
  $('mcard').innerHTML='<div><h3 style="color:'+P.a+'">'+(open?'':'🔒 ')+P.n+'</h3><p>'+(open?'목표 '+P.goal+'m · '+(best['s'+i]?'최고 '+best['s'+i]+'m':'아직 기록 없음'):(i)+'단계에서 '+STAGES[i-1].goal+'m 달리면 열려요')+'</p></div><button id="mgo" style="background:'+P.a+'"'+(open?'':' disabled')+'>'+(open?'달리기':'잠김')+'</button>';
  if(open)$('mgo').onclick=()=>{mapOn=false;start(i)}}
 function drawMap(){mSel=Math.min(SI,unlocked-1);camT=camX=mSel*GAP;ISL.forEach((o,i)=>{const open=i<unlocked;o.lock.visible=!open;o.bd.visible=open;if(o.br)o.br.children.forEach(m=>{m.material.transparent=true;m.material.opacity=i<unlocked?1:.45})});mapCard();$('map').classList.add('on');mapOn=true;mfit();requestAnimationFrame(mloop)}
-function mfit(){const w=innerWidth,h=innerHeight;MAPR.setSize(w,h,false);MC.aspect=w/h;MC.updateProjectionMatrix()}addEventListener('resize',()=>mapOn&&mfit());
+function mfit(){const w=innerWidth,h=innerHeight-57;MAPR.setSize(w,h,false);MC.aspect=w/h;MC.updateProjectionMatrix()}addEventListener('resize',()=>mapOn&&mfit());
 let mprev=0;function mloop(now){if(!mapOn||!$('map').classList.contains('on')){mapOn=false;return}const t=now/1000;if(!drag)camX+=(camT-camX)*.12;
  const sel=ISL[Math.max(0,Math.min(ISL.length-1,Math.round(camX/GAP)))];MC.position.set(camX-1.5,8.2,sel.g.position.z+18.5);MC.lookAt(camX,.6,sel.g.position.z*.6);
  ISL.forEach((o,i)=>{o.g.position.y=o.y0+Math.sin(t*1.1+i)*.15;o.lock.rotation.y=t*1.4;o.lock.position.y=3.1+Math.sin(t*2+i)*.12;o.bd.position.y=3.3+Math.sin(t*2+i)*.1});MANIM.forEach(f=>f(t));
