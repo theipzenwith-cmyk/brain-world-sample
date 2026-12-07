@@ -58,9 +58,9 @@ const L=(c,e=.4)=>new THREE.MeshLambertMaterial({color:c,emissive:new THREE.Colo
 const BX=(w,h,d,m,x,y,z,par)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);k.position.set(x,y,z);par.add(k);return k};
 // ── 단계 (세계관 1·2·3) ──
 const STAGES=[
- {n:'1단계 · 뇌 속 숲',a:'#8B5CFF',b:'#4F7BFF',fog:'#07041c',goal:400,v:8,chase:.55},
- {n:'2단계 · 청록 기억 동굴',a:'#2EE6D6',b:'#7CF5FF',fog:'#021414',goal:550,v:9.2,chase:.7},
- {n:'3단계 · 분홍 생각 하늘',a:'#FF5FD2',b:'#FFB0F0',fog:'#16041a',goal:700,v:10.4,chase:.85}];
+ {n:'1단계 · 뇌 속 숲',a:'#8B5CFF',b:'#4F7BFF',fog:'#07041c',goal:400,v:8,chase:.95},
+ {n:'2단계 · 청록 기억 동굴',a:'#2EE6D6',b:'#7CF5FF',fog:'#021414',goal:550,v:9.2,chase:1.15},
+ {n:'3단계 · 분홍 생각 하늘',a:'#FF5FD2',b:'#FFB0F0',fog:'#16041a',goal:700,v:10.4,chase:1.35}];
 let SI=0,unlocked=+(localStorage.getItem('qr_run_unlock')||1),best=JSON.parse(localStorage.getItem('qr_run_best')||'{}');
 // ── 길 (블록 다리 · 허들 · 낭떠러지 · 먹을 것 · ❓) ──
 const SEG=4;let segs=[],genZ=0,segN=0;
@@ -77,14 +77,14 @@ function addSeg(type){const P=STAGES[SI],z0=genZ,g=new THREE.Group;g.position.z=
   if(Math.random()<.5){const h=rnd(3,9),x=(Math.random()<.5?-1:1)*rnd(3.5,7);const c=BX(rnd(.6,1.4),h,rnd(.6,1.4),new THREE.MeshLambertMaterial({color:'#08061a',emissive:new THREE.Color(P.a).multiplyScalar(.08)}),x,h/2-2,rnd(0,SEG),g);c.add(at(glow(P.a,rnd(1,2),.5),0,h/2,0))}}
  else{g.add(at(glow('#FF2A2A',2.4,.25),0,-.4,SEG/2))}
  if(type==='hurdle'){const hg=new THREE.Group;hg.position.set(0,0,SEG/2);g.add(hg);const m=L('#FF6A1A',.7);BX(.12,.75,.12,m,-1.2,.37,0,hg);BX(.12,.75,.12,m,1.2,.37,0,hg);BX(2.6,.16,.14,L('#FFD21F',.8),0,.7,0,hg);BX(2.6,.12,.14,L('#FF2A2A',.7),0,.45,0,hg);hg.add(at(glow('#FF6A1A',2.6,.35),0,.6,0));s.hurdle={g:hg,z:z0+SEG/2,hit:0}}
- if(type==='items'){const kind=Math.random()<.35?'heart':'apple';for(let i=0;i<3;i++){const m=itemMesh(kind);m.position.set(0,.7,.7+i*1.3);g.add(m);s.items.push({m,kind,z:z0+.7+i*1.3,y:.7})}}
+ if(type==='items'){const kind=Math.random()<.35?'heart':'apple';for(let i=0;i<2;i++){const m=itemMesh(kind);m.position.set(0,.7,1.2+i*1.5);g.add(m);s.items.push({m,kind,z:z0+1.2+i*1.5,y:.7})}}
  if(type==='gapItems'){}
  if(type==='q'){const m=itemMesh('q');m.position.set(0,.9,SEG/2);g.add(m);s.items.push({m,kind:'q',z:z0+SEG/2,y:.9})}
  segs.push(s);genZ+=SEG;segN++;return s}
 function addArcOverGap(gs){const kind=Math.random()<.5?'heart':'apple';[-.6,.5,1.6].forEach((o,i)=>{const m=itemMesh(kind);const y=[1.3,1.9,1.3][i];m.position.set(0,y,SEG/2+o*1.1);gs.g.add(m);gs.items.push({m,kind,z:gs.z0+SEG/2+o*1.1,y})})}
 function gen(){while(genZ<cz+90){const n=segN;let t='normal';
  if(n<5)t='normal';else{const prev=segs[segs.length-1].type;const r=Math.random();
-  if(n%11===0)t='q';else if(prev==='gap'||prev==='hurdle')t=r<.4?'items':'normal';else t=r<.22?'hurdle':r<.38?'gap':r<.62?'items':'normal'}
+  if(n%9===0)t='q';else if(prev==='gap'||prev==='hurdle')t=r<.4?'items':'normal';else t=r<.24?'hurdle':r<.42?'gap':r<.6?'items':'normal'}
  const s=addSeg(t);if(t==='gap')addArcOverGap(s)}
  while(segs.length&&segs[0].z1<cz-25){S.remove(segs[0].g);segs.shift()}}
 function segAt(z){for(const s of segs)if(z>=s.z0&&z<s.z1)return s;return null}
@@ -109,7 +109,7 @@ function zrat(i){const g=new THREE.Group;S.add(g);const C='#6f8a62',D='#4c6145';
  BX(.14,.12,.1,new THREE.MeshBasicMaterial({color:'#e8e2cf'}),0,.55,1.16,g);// 이빨
  const legs=[];[[-.3,.45],[.3,.45],[-.3,-.45],[.3,-.45]].forEach(([x,z])=>{const l=new THREE.Group;l.position.set(x,.35,z);g.add(l);part(.16,.35,.16,D,0,-.17,0,l);legs.push(l)});
  const tl=new THREE.Group;tl.position.set(0,.55,-.65);g.add(tl);[0,1,2,3].forEach(k=>BX(.08,.08,.3,L('#c98b9b',.3),0,k*.04,-k*.28,tl));
- g.add(at(glow('#8CFF6A',2.2,.25),0,.6,0));g.scale.setScalar(.85);return {g,legs,tl,off:i}}
+ g.add(at(glow('#8CFF6A',2.2,.25),0,.6,0));g.scale.setScalar(.6);return {g,legs,tl,off:i}}
 for(let i=0;i<3;i++)rats.push(zrat(i));
 // ── 퀴즈 ──
 const QS=[['태양계에서 가장 큰 행성은?',['목성','토성','지구']],['「일석이조」의 뜻은?',['한 번에 두 가지 이득','돌로 집을 지음','새 두 마리가 싸움']],['물은 몇 도에서 얼까? (1기압)',['0도','4도','-10도']],['「apple」의 뜻은?',['사과','배','포도']],
@@ -124,13 +124,13 @@ const sparks=[];function burst(p,c,n=20){for(let i=0;i<n;i++){const s=glow(c,rnd
 function HUD(){const P=STAGES[SI];$('dist').innerHTML=Math.floor(distM)+'<small>m / '+P.goal+'</small>';$('dist').style.setProperty('--c',P.a);$('st').textContent='🧠 '+P.n;$('fr').textContent='🍎 '+fruits;
  $('zt').textContent='🐀 '+Math.max(0,G).toFixed(0)+'m';$('zb').style.width=Math.max(0,Math.min(100,G/GMAX*100))+'%';$('fb').style.width=(fruits%10)*10+'%';
  $('vig').style.boxShadow='inset 0 0 120px 30px rgba(255,30,40,'+(G<6?(.55-G*.07).toFixed(2):0)+')'}
-function push(d,msg,c){G=Math.min(GMAX+6,G+d);if(msg)toast(msg,c)}
+function push(d,msg,c){G=Math.min(GMAX+2,G+d);if(msg)toast(msg,c)}
 // 탭 = 점프
 addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,.ov,.qc'))return;$('tip').style.opacity=0;if(!running||quiz)return;if(ground&&!falling){vy=8.6;ground=false;squash=-1}});
 let squash=0;
 function ask(){quiz=true;ts=.28;const [q,ch]=QS[qi%QS.length];qi++;order=[0,1,2].sort(()=>Math.random()-.5);$('qq').textContent=q;const box=$('opts');box.innerHTML='';
  order.forEach(i=>{const b=document.createElement('button');b.className='opt';b.textContent=ch[i];b.onclick=()=>{if(!quiz)return;quiz=false;
-  if(i===0){b.classList.add('ok');push(7,'정답! 좀비 쥐가 멀어져요 🐀💨','#2EDB57');burst(cat.position.clone().add(new THREE.Vector3(0,1.2,0)),'#2EDB57')}
+  if(i===0){b.classList.add('ok');push(6,'정답! 좀비 쥐가 멀어져요 🐀💨','#2EDB57');burst(cat.position.clone().add(new THREE.Vector3(0,1.2,0)),'#2EDB57')}
   else{b.classList.add('no');[...box.children].forEach((x,j)=>{if(order[j]===0)x.classList.add('ok')});G-=4;toast('땡! 좀비가 다가와요','#FF2A2A')}
   setTimeout(()=>{$('qc').classList.remove('on');ts=1},i===0?450:1100)};box.appendChild(b)});
  const qc=$('qc');qc.classList.remove('on');void qc.offsetWidth;qc.classList.add('on')}
@@ -142,9 +142,9 @@ let boostT=0;
 function start(si){SI=si;const P=STAGES[SI];segs.forEach(s=>S.remove(s.g));segs=[];genZ=-12;segN=0;cz=0;cy=0;vy=0;ground=true;v=P.v;G=14;fruits=0;distM=0;falling=0;stumble=0;quiz=false;ts=1;
  S.fog.color.set(P.fog);S.background.set(P.fog).multiplyScalar(.45);spores.forEach(s=>s.material.color.set([P.a,P.b,'#ffffff'][Math.floor(Math.random()*3)]));
  gen();HUD();['start','over','clear','map'].forEach(id=>$(id).classList.remove('on'));$('qc').classList.remove('on');running=true;CAM.position.set(0,3.2,-6.5)}
-function gameOver(){running=false;const P=STAGES[SI],k='s'+SI;best[k]=Math.max(best[k]||0,Math.floor(distM));localStorage.setItem('qr_run_best',JSON.stringify(best));
+function gameOver(){running=false;quiz=false;ts=1;$('qc').classList.remove('on');const P=STAGES[SI],k='s'+SI;best[k]=Math.max(best[k]||0,Math.floor(distM));localStorage.setItem('qr_run_best',JSON.stringify(best));
  $('ovp').innerHTML=P.n+'<br><b style="font-size:22px;color:#fff">'+Math.floor(distM)+'m</b> 달렸어요 · 최고 '+best[k]+'m<br>🍎 '+fruits+'개 · 부스터 '+boostN+'번';$('over').classList.add('on')}
-function stageClear(){running=false;if(SI+1<STAGES.length&&unlocked<SI+2){unlocked=SI+2;localStorage.setItem('qr_run_unlock',unlocked)}
+function stageClear(){running=false;quiz=false;ts=1;$('qc').classList.remove('on');if(SI+1<STAGES.length&&unlocked<SI+2){unlocked=SI+2;localStorage.setItem('qr_run_unlock',unlocked)}
  $('clh').textContent=(SI+1)+'단계 클리어!';$('clp').innerHTML=SI+1<STAGES.length?'지도에 <b>'+STAGES[SI+1].n+'</b> 이(가) 열렸어요 🔓':'모든 단계를 깼어요! 🎉';$('next').style.display=SI+1<STAGES.length?'':'none';$('clear').classList.add('on')}
 function drawMap(){const l=$('mapl');l.innerHTML='';STAGES.slice().reverse().forEach((P,ri)=>{const i=STAGES.length-1-ri,open=i<unlocked;const d=document.createElement('div');d.className='w '+(open?'open':'lock');d.style.setProperty('--c',P.a);d.style.setProperty('--g',P.a+'66');
  d.innerHTML=open?'<span>'+P.n+'</span><small>'+(best['s'+i]?'최고 '+best['s'+i]+'m':'도전!')+'</small>':'<span>🔒 '+(i+1)+'단계 · ???</span><small>'+i+'단계 '+STAGES[i-1].goal+'m 달성</small>';
@@ -173,7 +173,7 @@ let prev=performance.now();CAM.position.set(0,3.2,-6.5);
  // 냥이
  cat.position.set(0,cy,cz);const run=running&&ground&&!falling;const sw=run?Math.sin(t*16)*.9:0;legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=ground?-sw:-2.6;armR.rotation.x=ground?sw:-2.6;head.position.y=1.65+(run?Math.abs(Math.sin(t*16))*.05:0);tail.rotation.y=Math.sin(t*8)*.5;
  cat.rotation.x=stumble>0?.3:0;if(squash>0){squash-=rdt*5;const q=Math.max(0,squash);cat.scale.set(.6*(1+q*.2),.6*(1-q*.22),.6*(1+q*.2))}else cat.scale.setScalar(.6);
- if(run&&Math.random()<.5){const s=glow('#FFD21F',.3,.7);s.position.set(rnd(-.15,.15),cy+.15,cz-.3);s.userData.v=new THREE.Vector3(0,.4,-1);S.add(s);sparks.push(s)}
+ if(run&&Math.random()<.25){const s=glow('#FFD21F',.2,.5);s.position.set(rnd(-.15,.15),cy+.15,cz-.3);s.userData.v=new THREE.Vector3(0,.4,-1);S.add(s);sparks.push(s)}
  // 좀비 쥐 위치: 거리 G 만큼 뒤 (가까우면 화면 아래로 보임)
  rats.forEach((r,i)=>{const back=Math.max(.9,G*.7)+i*1.4,x=[0,-1,1][i]*.75;r.g.position.set(x,0,cz-back);const k=t*14+i;r.legs.forEach((l,j)=>l.rotation.x=Math.sin(k+(j%2?Math.PI:0))*.8);r.g.position.y=Math.abs(Math.sin(k))*.12;r.tl.rotation.y=Math.sin(t*6+i)*.5});
  // 카메라: 냥이 뒤 위 · 냥이는 가운데
