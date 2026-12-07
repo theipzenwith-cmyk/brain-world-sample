@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>퀴즈런 · 달려 — 뇌 속 세계 (샘플)</title>
+
+<style>
+html,body{margin:0;height:100%;background:#04020b;overflow:hidden;font-family:"Noto Sans KR",system-ui,sans-serif;color:#f2f2f2;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.hud b{font-size:15px;display:block}.hud small{font-size:12px;color:#9a93b8}
+.meter{text-align:right}.meter b{font-size:22px;color:#7CF5FF}
+.tip{position:fixed;left:50%;bottom:146px;transform:translateX(-50%);font-size:13px;color:#b7b0d6;background:rgba(20,14,40,.7);border:1px solid rgba(124,245,255,.18);padding:8px 14px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.quiz{position:fixed;left:50%;bottom:70px;z-index:5;transform:translate(-50%,140%);width:min(92vw,380px);background:rgba(14,10,30,.92);border:1px solid rgba(124,245,255,.25);border-radius:22px;padding:16px 16px 14px;box-shadow:0 0 40px rgba(124,90,255,.25);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.quiz.on{transform:translate(-50%,0)}
+.quiz .who{font-size:12px;color:#9a93b8;margin-bottom:4px}.quiz .q{font-size:17px;font-weight:700;line-height:1.4;margin-bottom:12px}
+.quiz button{display:block;width:100%;font:inherit;font-size:15px;color:#f2f2f2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:11px 12px;margin-top:7px;text-align:left;cursor:pointer}
+.quiz button.ok{background:rgba(46,219,87,.25);border-color:#2EDB57}.quiz button.no{background:rgba(255,42,42,.2);border-color:#FF2A2A;animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.steps{position:fixed;left:16px;right:16px;top:64px;pointer-events:none}.steps b{font-size:28px;color:#fff}.steps small{font-size:12px;color:#9a93b8}.steps i{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}.steps s{display:block;height:100%;width:0;background:linear-gradient(90deg,#7CF5FF,#B58CFF,#FF6AD5);border-radius:9px;transition:width .3s}
+.go{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);font:inherit;font-size:16px;font-weight:700;color:#04020b;background:#7CF5FF;border:0;border-radius:99px;padding:13px 26px;box-shadow:0 0 24px rgba(124,245,255,.6);cursor:pointer}
+.go.run{background:rgba(255,255,255,.1);color:#f2f2f2;box-shadow:none;border:1px solid rgba(255,255,255,.2)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(8,5,20,.92);border-top:1px solid rgba(255,255,255,.08);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}.tabs a{flex:1;text-align:center;font-size:13px;color:#7d7699;padding:6px}.tabs a.on{color:#fff;font-weight:700}
+.toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);opacity:0;font-size:26px;font-weight:800;color:#7CF5FF;text-shadow:0 0 18px rgba(124,245,255,.9);transition:all .35s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style></head><body>
+<div class="hud"><div><b>뇌 속 · 기억의 숲</b><small>걸으면 내 캐릭터가 빛의 길을 달려요</small></div><div class="meter"><b id="lit">0</b><small> / <span id="tot">7</span> 뉴런</small></div></div>
+<div class="steps"><b id="stp">0</b><small> 걸음 · 오늘 목표 3,000</small><i><s id="bar"></s></i></div>
+<button class="go" id="go">▶ 걷기 시작</button>
+<nav class="tabs"><a>🧠 퀴즈</a><a class="on">🐱 달려</a></nav>
+<div class="tip" id="tip">샘플이라 실제 걸음 대신 버튼으로 걸어요</div>
+<div class="quiz" id="quiz"><div class="who" id="who"></div><div class="q" id="qq"></div><div id="ch"></div></div>
+<div class="toast" id="toast">뉴런이 켜졌어요!</div>
+<script src="lib/three.min.js"></script>
+<script>
+// ── 기본 ──
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));document.body.prepend(R.domElement);
+const S=new THREE.Scene;S.background=new THREE.Color('#04020b');S.fog=new THREE.FogExp2('#06031a',.03);
+const CAM=new THREE.PerspectiveCamera(50,1,.1,200);
+const fit=()=>{R.setSize(innerWidth,innerHeight);CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix()};fit();addEventListener('resize',fit);
+S.add(new THREE.HemisphereLight(0x8f7dff,0x0a0620,.55));const key=new THREE.DirectionalLight(0x9fe8ff,.35);key.position.set(3,8,4);S.add(key);
+// 빛 점 텍스처 (더하기 섞기로 번짐 흉내)
+const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const glow=(col,size,op=1)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(size,size,1);return m};
+const B=(w,h,d,col,o={})=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),o.basic?new THREE.MeshBasicMaterial({color:col,transparent:!!o.op,opacity:o.op??1}):new THREE.MeshLambertMaterial({color:col,emissive:o.em||0x000000}));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+// ── 바닥: 어두운 막 + 빛 결 ──
+const floor=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshLambertMaterial({color:'#0c0820'}));floor.rotation.x=-Math.PI/2;S.add(floor);
+const veins=new THREE.Group;S.add(veins);
+for(let i=0;i<26;i++){const a=rnd(0,6.28),r0=rnd(2,30),pts=[];let x=Math.cos(a)*r0,z=Math.sin(a)*r0,h=rnd(0,6.28);for(let k=0;k<7;k++){pts.push(new THREE.Vector3(x,.02,z));h+=rnd(-.6,.6);x+=Math.cos(h)*1.6;z+=Math.sin(h)*1.6}
+ const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3(pts).getPoints(40)),new THREE.LineBasicMaterial({color:i%3?'#3b2a8a':'#1d6f86',transparent:true,opacity:.55}));veins.add(l)}
+// 떠다니는 빛 포자
+const SP=new THREE.Group;S.add(SP);const spores=[];
+for(let i=0;i<140;i++){const c=['#7CF5FF','#B58CFF','#FF6AD5','#8CFFB5'][i%4];const s=glow(c,rnd(.12,.3),rnd(.4,.9));s.position.set(rnd(-28,28),rnd(.3,7),rnd(-28,28));s.userData={v:rnd(.1,.35),p:rnd(0,6.28)};SP.add(s);spores.push(s)}
+// ── 신경세포 나무 (블록 가지) ──
+const ZC=['#7CF5FF','#FF6AD5','#FFD21F','#8CFFB5','#B58CFF','#FF8A3D','#5C8CFF'];
+const trees=[];
+function neuron(x,z,col){const g=new THREE.Group;g.position.set(x,0,z);S.add(g);const dim=new THREE.Color('#4a3c96'),on=new THREE.Color(col);const mats=[],tips=[];
+ const soma=B(.9,.9,.9,'#2a2150');soma.position.y=.6;soma.rotation.y=.6;g.add(soma);mats.push(soma.material);
+ function branch(par,len,depth,dir){if(depth>3)return;const seg=new THREE.Group;seg.position.copy(par);seg.rotation.set(dir.x,dir.y,dir.z);g.add(seg);
+  const n=Math.max(2,Math.round(len/.35));for(let k=0;k<n;k++){const b=B(.18-depth*.03,.36,.18-depth*.03,'#2a2150');b.position.y=k*.34+.17;b.rotation.y=k*.4;seg.add(b);mats.push(b.material)}
+  const tip=glow(col,.0001,.9);tip.position.y=n*.34;seg.add(tip);tips.push(tip);
+  const end=new THREE.Vector3(0,n*.34,0);seg.updateMatrixWorld(true);const w=end.clone().applyMatrix4(seg.matrix);
+  const k=depth<1?3:2;for(let i=0;i<k;i++)branch(w,len*.68,depth+1,new THREE.Euler(dir.x+rnd(-.7,.7),rnd(0,6.28),dir.z+rnd(-.7,.7)))}
+ branch(new THREE.Vector3(0,.9,0),2.3,0,new THREE.Euler(rnd(-.15,.15),0,rnd(-.15,.15)));
+ // 뿌리(바닥 빛 줄)
+ const halo=glow(col,.0001,.6);halo.position.y=.6;g.add(halo);
+ const t={g,mats,tips,halo,dim,on,col,lit:0,k:0,pos:new THREE.Vector3(x,1.2,z)};trees.push(t);return t}
+[[-6,-4],[5,-7],[9,3],[-10,6],[2,10],[-3,-14],[13,-10]].forEach(([x,z],i)=>neuron(x,z,ZC[i]));
+document.getElementById('tot').textContent=trees.length;
+const ORDER=[0,1,6,2,4,3,5];const PATH=new THREE.CatmullRomCurve3(ORDER.map(i=>{const p=trees[i].pos.clone().setY(.06);const o=p.clone().setLength(p.length()+2.2);return o.setY(.06)}),true,'centripetal');
+const PLEN=PATH.getLength();const road=new THREE.Mesh(new THREE.TubeGeometry(PATH,400,.09,6,true),new THREE.MeshBasicMaterial({color:'#7CF5FF',transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));S.add(road);
+const dots=[];for(let i=0;i<80;i++){const d=glow(i%2?'#7CF5FF':'#B58CFF',.35,.8);d.position.copy(PATH.getPoint(i/80)).setY(.1);S.add(d);dots.push(d)}
+// 이어진 빛 다리
+const bridges=[];
+function bridge(a,b){const m=a.pos.clone().add(b.pos).multiplyScalar(.5);m.y+=3.2;const cur=new THREE.QuadraticBezierCurve3(a.pos.clone().setY(2.2),m,b.pos.clone().setY(2.2));
+ const tube=new THREE.Mesh(new THREE.TubeGeometry(cur,60,.05,6,false),new THREE.MeshBasicMaterial({color:a.col,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));tube.geometry.setDrawRange(0,0);S.add(tube);
+ const runner=glow(b.col,.9,1);S.add(runner);bridges.push({tube,cur,t:0,runner,n:tube.geometry.index.count})}
+// ── 처음 보는 생물들 (블록 · 빛) ──
+const beasts=[];
+function jelly(x,z){ // 생각 해파리 — 반투명 상자 머리 + 늘어진 블록 촉수
+ const g=new THREE.Group;g.position.set(x,2.4,z);S.add(g);const c='#FF6AD5';
+ const head=B(1,.7,1,c,{basic:1,op:.55});g.add(head);const core=B(.4,.3,.4,'#ffffff',{basic:1});core.position.y=.05;g.add(core);g.add(glow(c,3,.7));
+ const tent=[];for(let i=0;i<4;i++){const t=new THREE.Group;t.position.set((i%2?.3:-.3),-.35,(i<2?.3:-.3));g.add(t);for(let k=0;k<4;k++){const b=B(.1,.22,.1,c,{basic:1,op:.7});b.position.y=-k*.24;t.add(b)}tent.push(t)}
+ const eye=B(.5,.12,.02,'#14102a',{basic:1});eye.position.set(0,.08,.51);g.add(eye);
+ return {g,name:'생각 해파리',col:c,tick:(t)=>{g.position.y=2.4+Math.sin(t*1.3)*.35;tent.forEach((q,i)=>q.rotation.x=Math.sin(t*2+i)*.35);g.rotation.y=t*.3}}}
+function whale(){ // 기억 고래 — 멀리 하늘을 천천히 도는 블록 고래 · 등에 빛 점
+ const g=new THREE.Group;S.add(g);const c='#5C8CFF';
+ const body=B(3.2,1.3,1.4,'#1a2466',{em:0x0a1240});g.add(body);const tail=B(.9,.2,1.6,'#1a2466',{em:0x0a1240});tail.position.x=-2;g.add(tail);
+ for(let i=0;i<6;i++){const s=glow(i%2?'#7CF5FF':c,.6,.9);s.position.set(-1.2+i*.5,.7,rnd(-.4,.4));g.add(s)}
+ const eye=glow('#ffffff',.35,1);eye.position.set(1.4,.15,.72);g.add(eye);
+ return {g,name:'기억 고래',col:c,far:1,tick:(t)=>{const a=t*.06;g.position.set(Math.cos(a)*22,9+Math.sin(t*.4),Math.sin(a)*22);g.rotation.y=-a;tail.rotation.z=Math.sin(t*1.5)*.25}}}
+function hopper(x,z,c){ // 번쩍이 — 작은 블록 생물 · 뛸 때마다 빛 가루
+ const g=new THREE.Group;g.position.set(x,0,z);S.add(g);const body=B(.5,.42,.5,c,{em:new THREE.Color(c).multiplyScalar(.35)});body.position.y=.21;g.add(body);
+ const ey=B(.32,.08,.02,'#14102a',{basic:1});ey.position.set(0,.3,.26);g.add(ey);const ant=B(.06,.3,.06,c,{basic:1});ant.position.y=.55;g.add(ant);const bulb=glow(c,.7,1);bulb.position.y=.75;g.add(bulb);
+ let home=new THREE.Vector3(x,0,z),tgt=home.clone();
+ return {g,name:'번쩍이',col:c,tick:(t,dt)=>{if(g.position.distanceTo(tgt)<.1)tgt=home.clone().add(new THREE.Vector3(rnd(-.8,.8),0,rnd(-.8,.8)));const d=tgt.clone().sub(g.position).setY(0);g.position.add(d.normalize().multiplyScalar(dt*.6));g.rotation.y=Math.atan2(d.x,d.z);body.position.y=.21+Math.abs(Math.sin(t*7))*.35;bulb.material.opacity=.6+Math.sin(t*9)*.4}}}
+function lantern(x,z){ // 물음 꽃 — 땅에서 솟은 블록 줄기 · 꼭대기 빛 상자가 천천히 열렸다 닫힘
+ const g=new THREE.Group;g.position.set(x,0,z);S.add(g);const c='#FFD21F';for(let k=0;k<5;k++){const b=B(.16,.3,.16,'#3a2c10');b.position.y=k*.3+.15;g.add(b)}
+ const L=B(.35,.35,.35,c,{basic:1}),Rr=B(.35,.35,.35,c,{basic:1});L.position.set(-.2,1.7,0);Rr.position.set(.2,1.7,0);g.add(L,Rr);const core=glow(c,1.6,1);core.position.y=1.7;g.add(core);
+ return {g,name:'물음 꽃',col:c,tick:(t)=>{const o=.2+Math.max(0,Math.sin(t*1.1))*.25;L.position.x=-o;Rr.position.x=o;core.scale.setScalar(1.2+Math.sin(t*1.1)*.5)}}}
+const side=(u,d)=>{const p=PATH.getPoint(u),t=PATH.getTangent(u);return p.add(new THREE.Vector3(-t.z,0,t.x).multiplyScalar(d))};
+const at=(u,d)=>{const p=side(u,d);return [p.x,p.z]};
+beasts.push(jelly(...at(.07,1.6)),lantern(...at(.2,-1.5)),hopper(...at(.33,1.4),'#8CFFB5'),jelly(...at(.47,-1.6)),whale(),lantern(...at(.6,1.5)),hopper(...at(.74,-1.4),'#FF8A3D'),hopper(...at(.88,1.4),'#7CF5FF'));
+beasts.forEach(b=>{if(!b.far)b.asked=0});
+// ── 내 냥이 (블록 · 빛 테두리) ──
+function face(base){const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);x.fillStyle='#211d1b';x.fillRect(34,50,13,22);x.fillRect(81,50,13,22);x.fillStyle='#fff';x.fillRect(37,53,5,6);x.fillRect(84,53,5,6);x.fillStyle='rgba(255,110,130,.55)';x.fillRect(18,78,16,8);x.fillRect(94,78,16,8);x.fillStyle='#211d1b';x.fillRect(58,76,12,6);x.fillRect(54,86,8,4);x.fillRect(66,86,8,4);x.fillRect(4,74,18,3);x.fillRect(4,84,18,3);x.fillRect(106,74,18,3);x.fillRect(106,84,18,3);const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;return t}
+function part(w,h,d,c,x,y,z,par,fm){const g=new THREE.BoxGeometry(w,h,d);let m=new THREE.MeshLambertMaterial({color:c,emissive:new THREE.Color(c).multiplyScalar(.5)});if(fm)m=[m,m,m,m,fm,m];const k=new THREE.Mesh(g,m);k.position.set(x,y,z);par.add(k);
+ const rim=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#7CF5FF',side:THREE.BackSide,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));rim.scale.setScalar(1.08);k.add(rim);return k}
+function limb(w,h,c,x,y,par){const p=new THREE.Group;p.position.set(x,y,0);part(w,h,w,c,0,-h/2,0,p);par.add(p);return p}
+const cat=new THREE.Group;S.add(cat);const FUR='#ffad6e',SH='#E2492F';
+const legL=limb(.3,.5,FUR,-.2,.5,cat),legR=limb(.3,.5,FUR,.2,.5,cat);part(.8,.7,.5,SH,0,.85,0,cat);const armL=limb(.24,.6,SH,-.53,1.18,cat),armR=limb(.24,.6,SH,.53,1.18,cat);
+const head=new THREE.Group;head.position.y=1.65;cat.add(head);part(1,.9,.9,FUR,0,0,0,head,new THREE.MeshLambertMaterial({map:face(FUR)}));
+[-1,1].forEach(d=>{const e=new THREE.Mesh(new THREE.ConeGeometry(.2,.3,4),new THREE.MeshLambertMaterial({color:FUR}));e.position.set(d*.3,.58,0);e.rotation.y=Math.PI/4;head.add(e)});
+part(1.04,.12,.94,'#FF7A1A',0,.3,0,head);part(.36,.18,.08,'#ffffff',0,-.24,.47,head);
+const tail=new THREE.Group;tail.position.set(0,.75,-.25);cat.add(tail);[0,1,2].forEach(i=>part(.16,.16,.22,FUR,0,i*.14,-i*.18,tail));
+cat.scale.setScalar(.8);const catLight=new THREE.PointLight(0x7cf5ff,1.2,6);catLight.position.y=2;cat.add(catLight);
+// 발자국 빛
+const steps=[];function stepGlow(){const s=glow('#7CF5FF',.6,.8);s.position.set(cat.position.x,.05,cat.position.z);S.add(s);steps.push({s,a:1})}
+// ── 이동: 바닥 누르면 걸어감 ──
+const goal=new THREE.Vector3;let moving=false;const ray=new THREE.Raycaster,mp=new THREE.Vector2;
+const marker=glow('#ffffff',.8,0);S.add(marker);
+R.domElement.addEventListener('pointerdown_off',e=>{if(QZ)return;mp.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mp,CAM);const h=ray.intersectObject(floor)[0];if(h){goal.copy(h.point).setY(0);moving=true;marker.position.copy(goal).setY(.1);marker.material.opacity=1;document.getElementById('tip').style.opacity=0}});
+// ── 퀴즈 ──
+const QS=[['태양계에서 가장 큰 행성은?',['목성','토성','지구'],0],['「일석이조」의 뜻은?',['한 가지 일로 두 가지 이득','돌 하나로 집을 지음','새 두 마리가 싸움'],0],['물은 몇 도에서 얼까? (1기압)',['0도','4도','-10도'],0],
+ ['「apple」의 뜻은?',['사과','배','포도'],0],['무지개 색은 모두 몇 가지?',['7가지','5가지','9가지'],0],['한글을 만든 왕은?',['세종대왕','태조','정조'],0],['1년은 몇 주쯤일까?',['52주','48주','60주'],0],['문어의 다리는 몇 개?',['8개','6개','10개'],0]];
+let QZ=null,qi=0,cool=0,RUN=false,U=0,STEPS=0;
+document.getElementById('go').onclick=e=>{RUN=!RUN;e.target.textContent=RUN?'⏸ 잠깐 멈춤':'▶ 걷기 시작';e.target.classList.toggle('run',RUN);document.getElementById('tip').style.opacity=0};const qEl=document.getElementById('quiz');
+function ask(b){const [q,ch,ans]=QS[qi%QS.length];qi++;QZ=b;document.getElementById('who').textContent=b.name+' 이(가) 물어봐요';document.getElementById('qq').textContent=q;
+ const order=[0,1,2].sort(()=>Math.random()-.5);const box=document.getElementById('ch');box.innerHTML='';
+ order.forEach(i=>{const bt=document.createElement('button');bt.textContent=ch[i];bt.onclick=()=>{if(i===ans){bt.classList.add('ok');setTimeout(()=>{close();lightUp();if(litN%7===0)beasts.forEach(x=>x.asked=0)},450)}else{bt.classList.add('no');b.g.rotation.z=.4;setTimeout(()=>b.g.rotation.z=0,300)}};box.appendChild(bt)});qEl.classList.add('on')}
+function close(){qEl.classList.remove('on');QZ=null;cool=2.5}
+let litN=0,last=null;
+function lightUp(){const near=trees.filter(t=>!t.lit).sort((a,b)=>a.pos.distanceTo(cat.position)-b.pos.distanceTo(cat.position))[0];if(!near)return;near.lit=1;litN++;document.getElementById('lit').textContent=litN;
+ if(last)bridge(last,near);last=near;const T=document.getElementById('toast');T.textContent=litN===trees.length?'뇌가 전부 켜졌어요!':'뉴런이 켜졌어요!';T.classList.add('on');setTimeout(()=>T.classList.remove('on'),1300);
+ for(let i=0;i<24;i++){const s=glow(near.col,rnd(.2,.5),1);s.position.copy(near.pos);s.userData={v:new THREE.Vector3(rnd(-2,2),rnd(1,4),rnd(-2,2))};S.add(s);burst.push(s)}}
+const burst=[];function DOTS_t(t){/* 길 위 빛 점이 앞으로 흐름 */}
+// ── 루프 ──
+let prev=performance.now(),stepT=0;
+(function f(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const t=now/1000;
+ moving=RUN&&!QZ;if(moving){U=(U+dt*3.4/PLEN)%1;const p=PATH.getPoint(U),tg=PATH.getTangent(U);cat.position.set(p.x,0,p.z);cat.rotation.y=Math.atan2(tg.x,tg.z);STEPS+=dt*3.1;stepT+=dt;if(stepT>.26){stepT=0;stepGlow()}const st=Math.floor(STEPS*4);document.getElementById('stp').textContent=st.toLocaleString();document.getElementById('bar').style.width=Math.min(100,st/30)+'%'}
+ else if(!RUN&&!QZ){const p=PATH.getPoint(U);cat.position.set(p.x,0,p.z)}
+ const s=moving?Math.sin(t*10)*.6:0;legL.rotation.x=s;legR.rotation.x=-s;armL.rotation.x=-s;armR.rotation.x=s;cat.position.y=moving?Math.abs(Math.cos(t*10))*.06:Math.sin(t*2)*.02;tail.rotation.y=Math.sin(t*3)*.4;
+ marker.scale.setScalar(.8+Math.sin(t*6)*.15);
+ // 카메라 뒤따라
+ const _tg=PATH.getTangent(U);const want=cat.position.clone().add(new THREE.Vector3(-_tg.x*8,6.2,-_tg.z*8));CAM.position.lerp(want,1-Math.pow(.02,dt));CAM.lookAt(cat.position.clone().add(new THREE.Vector3(0,1.2,0)));
+ beasts.forEach(b=>b.tick(t,dt));
+ // 가까우면 문제
+ if(cool>0)cool-=dt;if(!QZ&&cool<=0)for(const b of beasts){if(b.far||b.asked)continue;const p=b.g.position.clone().setY(0);if(p.distanceTo(cat.position.clone().setY(0))<2.4){b.asked=1;ask(b);break}}
+ // 나무: 켜지면 색이 번지고 끝이 빛남 · 안 켜진 것도 아주 약하게 숨 쉼
+ trees.forEach((tr,i)=>{tr.k+=((tr.lit?1:0)-tr.k)*Math.min(1,dt*1.5);const c=tr.dim.clone().lerp(tr.on,tr.k);tr.mats.forEach(m=>{m.color.copy(c);m.emissive.copy(tr.on).multiplyScalar(.12+tr.k*.5)});
+  const br=.25+.15*Math.sin(t*1.5+i);tr.tips.forEach((p,j)=>{const z=(tr.k*1.1+br*.5)*(1+.25*Math.sin(t*3+j));p.scale.setScalar(z);p.material.opacity=.55+tr.k*.45});tr.halo.scale.setScalar(1.5+tr.k*5);tr.halo.material.opacity=.15+tr.k*.5});
+ bridges.forEach(b=>{if(b.t<1){b.t=Math.min(1,b.t+dt*.7);b.tube.geometry.setDrawRange(0,Math.floor(b.n*b.t/6)*6);b.runner.position.copy(b.cur.getPoint(b.t))}else{b.runner.position.copy(b.cur.getPoint((t*.3)%1))}});
+ DOTS_t(t);
+ spores.forEach(p=>{p.position.y+=Math.sin(t*p.userData.v+p.userData.p)*.004;p.position.x+=Math.cos(t*.2+p.userData.p)*.003});
+ for(let i=steps.length-1;i>=0;i--){const q=steps[i];q.a-=dt*.8;q.s.material.opacity=Math.max(0,q.a*.8);if(q.a<=0){S.remove(q.s);steps.splice(i,1)}}
+ for(let i=burst.length-1;i>=0;i--){const q=burst[i];q.userData.v.y-=dt*3;q.position.addScaledVector(q.userData.v,dt);q.material.opacity-=dt*.7;if(q.material.opacity<=0){S.remove(q);burst.splice(i,1)}}
+ R.render(S,CAM);requestAnimationFrame(f)})(performance.now());
+</script></body></html>
