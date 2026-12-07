@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>퀴즈런 · 좀비쥐 달리기 (샘플)</title>
+
+<style>
+html,body{margin:0;height:100%;background:#030208;overflow:hidden;font-family:"Noto Sans KR",system-ui,sans-serif;color:#f2f2f2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:3}
+.dist{font-size:40px;font-weight:900;line-height:1;text-shadow:0 0 16px var(--c)}.dist small{font-size:15px;font-weight:700;margin-left:2px}
+.st{font-size:12px;color:#a9a2c9;margin-top:5px;white-space:nowrap}
+.rt{display:flex;gap:6px;pointer-events:auto}
+.chip{font:inherit;font-size:14px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:7px 11px;cursor:pointer}
+.chip.pop{animation:pop .4s}@keyframes pop{40%{transform:scale(1.3)}}
+/* 좀비 거리 · 부스터 게이지 */
+.bars{position:fixed;left:14px;right:14px;top:84px;pointer-events:none;z-index:3}
+.bar{display:flex;align-items:center;gap:8px;font-size:12px;color:#c9c2e6;margin-bottom:6px}.bar b{width:62px;font-weight:700;white-space:nowrap}
+.bar i{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.bar s{display:block;height:100%;border-radius:9px;transition:width .2s}
+#zb{background:linear-gradient(90deg,#FF2A2A,#FFD21F,#2EDB57)}#fb{background:linear-gradient(90deg,#FF3D9A,#FFD21F)}
+.vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(255,30,40,.0);transition:box-shadow .3s;z-index:2}
+.qc{position:fixed;left:50%;top:150px;width:min(90vw,370px);transform:translateX(-50%) scale(0);background:rgba(12,9,30,.95);border:1.5px solid #7CF5FF;border-radius:20px;padding:13px 13px 11px;box-shadow:0 0 26px rgba(124,245,255,.4);z-index:5;visibility:hidden;box-sizing:border-box}
+.qc.on{visibility:visible;animation:boing .5s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes boing{0%{transform:translateX(-50%) scale(.2)}60%{transform:translateX(-50%) scale(1.06)}100%{transform:translateX(-50%) scale(1)}}
+.qc .who{font-size:12px;color:#c9c2e6;margin-bottom:4px}.qc .qq{font-size:18px;font-weight:800;line-height:1.4;margin-bottom:4px}
+.qc .opt{display:block;width:100%;font:inherit;font-size:15px;font-weight:700;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;margin-top:6px;text-align:left;cursor:pointer}
+.qc .opt.ok{background:rgba(46,219,87,.25);border-color:#2EDB57}.qc .opt.no{border-color:#FF2A2A;color:#FF2A2A;animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:21px;font-weight:900;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap;text-shadow:0 0 14px currentColor;z-index:4}.toast.on{opacity:1;transform:translate(-50%,-90%)}
+.ov{position:fixed;inset:0;background:rgba(3,2,8,.82);z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
+.ov.on{display:flex}.ov h2{margin:0;font-size:28px}.ov p{margin:0;color:#c9c2e6;font-size:14px;line-height:1.6}
+.ov .big{font:inherit;font-size:17px;font-weight:800;color:#05030f;background:#7CF5FF;border:0;border-radius:99px;padding:13px 28px;box-shadow:0 0 22px rgba(124,245,255,.6);cursor:pointer;margin-top:6px}
+.ov .w{width:min(84vw,320px);border-radius:16px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);display:flex;justify-content:space-between;align-items:center;font-size:15px;cursor:pointer;box-sizing:border-box}
+.ov .w small{font-size:12px;color:#8d86ad}.ov .w.open{border-color:var(--c);box-shadow:0 0 16px var(--g)}.ov .w.lock{color:#5f5880;cursor:default}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(6,4,16,.94);border-top:1px solid rgba(255,255,255,.08);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:3}.tabs a{flex:1;text-align:center;font-size:13px;color:#7d7699;padding:6px}.tabs a.on{color:#fff;font-weight:700}
+.tip{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);font-size:13px;color:#c9c2e6;background:rgba(20,14,40,.75);border:1px solid rgba(255,255,255,.14);padding:8px 14px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .5s;z-index:3}
+</style></head><body>
+<div class="vig" id="vig"></div>
+<div class="top"><div><div class="dist" id="dist">0<small>m</small></div><div class="st" id="st"></div></div><div class="rt"><span class="chip" id="fr">🍎 0</span><button class="chip" id="mapb">🗺️</button></div></div>
+<div class="bars"><div class="bar"><b id="zt">🐀 14m</b><i><s id="zb"></s></i></div><div class="bar"><b>⚡ 부스터</b><i><s id="fb"></s></i></div></div>
+<div class="tip" id="tip">톡 = 점프 · 허들·낭떠러지를 넘어요</div>
+<div class="qc" id="qc"><div class="who">❓ 문제를 맞히면 좀비 쥐가 멀어져요</div><div class="qq" id="qq"></div><div id="opts"></div></div>
+<div class="toast" id="toast"></div>
+<div class="ov on" id="start"><h2 id="sh">1단계 · 뇌 속 숲</h2><p>뒤에서 <b>좀비 쥐</b>가 쫓아와요!<br>톡 누르면 점프 · ❓ 를 먹으면 문제<br>맞히면 좀비가 멀어지고, 🍎❤️ 10개면 부스터!</p><button class="big" id="go">달리기 시작</button></div>
+<div class="ov" id="over"><h2>🐀 잡혔어요!</h2><p id="ovp"></p><button class="big" id="again">다시 달리기</button><button class="chip" id="ovmap">🗺️ 지도</button></div>
+<div class="ov" id="clear"><h2 id="clh">1단계 클리어!</h2><p id="clp"></p><button class="big" id="next">다음 단계로</button></div>
+<div class="ov" id="map"><h2 style="font-size:19px">달리기 지도</h2><div id="mapl" style="display:flex;flex-direction:column;gap:8px;align-items:center"></div><button class="chip" id="mapx">닫기</button></div>
+<nav class="tabs"><a>🧠 퀴즈</a><a class="on">🏃 달려</a></nav>
+<script src="lib/three.min.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));document.body.prepend(R.domElement);
+const S=new THREE.Scene;S.background=new THREE.Color('#030208');S.fog=new THREE.Fog('#05031a',14,60);
+const CAM=new THREE.PerspectiveCamera(60,1,.1,140);
+const fit=()=>{R.setSize(innerWidth,innerHeight);CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix()};fit();addEventListener('resize',fit);
+S.add(new THREE.HemisphereLight(0x8f7dff,0x05020f,.55));
+const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const glow=(col,size,op=1)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(size,size,1);return m};
+const at=(o,x,y,z)=>{o.position.set(x,y,z);return o};const rnd=(a,b)=>a+Math.random()*(b-a);const $=id=>document.getElementById(id);
+const L=(c,e=.4)=>new THREE.MeshLambertMaterial({color:c,emissive:new THREE.Color(c).multiplyScalar(e)});
+const BX=(w,h,d,m,x,y,z,par)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);k.position.set(x,y,z);par.add(k);return k};
+// ── 단계 (세계관 1·2·3) ──
+const STAGES=[
+ {n:'1단계 · 뇌 속 숲',a:'#8B5CFF',b:'#4F7BFF',fog:'#07041c',goal:400,v:8,chase:.55},
+ {n:'2단계 · 청록 기억 동굴',a:'#2EE6D6',b:'#7CF5FF',fog:'#021414',goal:550,v:9.2,chase:.7},
+ {n:'3단계 · 분홍 생각 하늘',a:'#FF5FD2',b:'#FFB0F0',fog:'#16041a',goal:700,v:10.4,chase:.85}];
+let SI=0,unlocked=+(localStorage.getItem('qr_run_unlock')||1),best=JSON.parse(localStorage.getItem('qr_run_best')||'{}');
+// ── 길 (블록 다리 · 허들 · 낭떠러지 · 먹을 것 · ❓) ──
+const SEG=4;let segs=[],genZ=0,segN=0;
+const QTEX=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 50px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('?',32,35);return new THREE.CanvasTexture(c)})();
+function itemMesh(kind){const g=new THREE.Group;
+ if(kind==='apple'){BX(.42,.42,.42,L('#FF2A2A',.6),0,0,0,g);BX(.06,.16,.06,L('#6a4a1a',.2),0,.28,0,g);BX(.16,.06,.1,L('#2EDB57',.6),.1,.3,0,g);g.add(glow('#FF2A2A',1.2,.5))}
+ if(kind==='heart'){const m=L('#FF3D9A',.7);BX(.22,.22,.18,m,-.11,.08,0,g);BX(.22,.22,.18,m,.11,.08,0,g);const d=BX(.28,.28,.18,m,0,-.08,0,g);d.rotation.z=Math.PI/4;g.add(glow('#FF3D9A',1.2,.55))}
+ if(kind==='q'){BX(.5,.5,.5,L('#7CF5FF',.7),0,0,0,g);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:QTEX,depthWrite:false,transparent:true}));s.scale.set(.8,.8,1);s.position.y=.75;g.add(s);g.add(glow('#7CF5FF',2.4,.7))}
+ return g}
+function addSeg(type){const P=STAGES[SI],z0=genZ,g=new THREE.Group;g.position.z=z0;S.add(g);const s={z0,z1:z0+SEG,type,g,items:[],hurdle:null};
+ if(type!=='gap'){BX(3,.4,SEG-.04,new THREE.MeshLambertMaterial({color:'#100b24',emissive:new THREE.Color(P.a).multiplyScalar(.18)}),0,-.2,SEG/2,g);
+  [-1.52,1.52].forEach(x=>BX(.07,.06,SEG-.04,new THREE.MeshBasicMaterial({color:P.a}),x,.02,SEG/2,g));
+  BX(2.2,.02,.06,new THREE.MeshBasicMaterial({color:P.b,transparent:true,opacity:.5}),0,.01,.2,g);
+  if(Math.random()<.5){const h=rnd(3,9),x=(Math.random()<.5?-1:1)*rnd(3.5,7);const c=BX(rnd(.6,1.4),h,rnd(.6,1.4),new THREE.MeshLambertMaterial({color:'#08061a',emissive:new THREE.Color(P.a).multiplyScalar(.08)}),x,h/2-2,rnd(0,SEG),g);c.add(at(glow(P.a,rnd(1,2),.5),0,h/2,0))}}
+ else{g.add(at(glow('#FF2A2A',2.4,.25),0,-.4,SEG/2))}
+ if(type==='hurdle'){const hg=new THREE.Group;hg.position.set(0,0,SEG/2);g.add(hg);const m=L('#FF6A1A',.7);BX(.12,.75,.12,m,-1.2,.37,0,hg);BX(.12,.75,.12,m,1.2,.37,0,hg);BX(2.6,.16,.14,L('#FFD21F',.8),0,.7,0,hg);BX(2.6,.12,.14,L('#FF2A2A',.7),0,.45,0,hg);hg.add(at(glow('#FF6A1A',2.6,.35),0,.6,0));s.hurdle={g:hg,z:z0+SEG/2,hit:0}}
+ if(type==='items'){const kind=Math.random()<.35?'heart':'apple';for(let i=0;i<3;i++){const m=itemMesh(kind);m.position.set(0,.7,.7+i*1.3);g.add(m);s.items.push({m,kind,z:z0+.7+i*1.3,y:.7})}}
+ if(type==='gapItems'){}
+ if(type==='q'){const m=itemMesh('q');m.position.set(0,.9,SEG/2);g.add(m);s.items.push({m,kind:'q',z:z0+SEG/2,y:.9})}
+ segs.push(s);genZ+=SEG;segN++;return s}
+function addArcOverGap(gs){const kind=Math.random()<.5?'heart':'apple';[-.6,.5,1.6].forEach((o,i)=>{const m=itemMesh(kind);const y=[1.3,1.9,1.3][i];m.position.set(0,y,SEG/2+o*1.1);gs.g.add(m);gs.items.push({m,kind,z:gs.z0+SEG/2+o*1.1,y})})}
+function gen(){while(genZ<cz+90){const n=segN;let t='normal';
+ if(n<5)t='normal';else{const prev=segs[segs.length-1].type;const r=Math.random();
+  if(n%11===0)t='q';else if(prev==='gap'||prev==='hurdle')t=r<.4?'items':'normal';else t=r<.22?'hurdle':r<.38?'gap':r<.62?'items':'normal'}
+ const s=addSeg(t);if(t==='gap')addArcOverGap(s)}
+ while(segs.length&&segs[0].z1<cz-25){S.remove(segs[0].g);segs.shift()}}
+function segAt(z){for(const s of segs)if(z>=s.z0&&z<s.z1)return s;return null}
+// 빛 가루
+const spores=[];for(let i=0;i<110;i++){const s=glow(['#8B5CFF','#4F7BFF','#7CF5FF','#FF5FD2'][i%4],rnd(.08,.24),rnd(.4,.9));s.position.set(rnd(-14,14),rnd(-3,12),rnd(0,80));s.userData={p:rnd(0,6.28)};S.add(s);spores.push(s)}
+// ── 블록 냥이 (로블록스풍 · 원래 캐릭터) ──
+function face(base){const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);x.fillStyle='#211d1b';x.fillRect(34,50,13,22);x.fillRect(81,50,13,22);x.fillStyle='#fff';x.fillRect(37,53,5,6);x.fillRect(84,53,5,6);x.fillStyle='rgba(255,110,130,.55)';x.fillRect(18,78,16,8);x.fillRect(94,78,16,8);x.fillStyle='#211d1b';x.fillRect(58,76,12,6);const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;return t}
+function part(w,h,d,c,x,y,z,par,fm,rimc='#ffffff'){const g=new THREE.BoxGeometry(w,h,d);let m=L(c,.45);if(fm)m=[m,m,m,m,fm,m];const k=new THREE.Mesh(g,m);k.position.set(x,y,z);par.add(k);
+ const rim=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:rimc,side:THREE.BackSide,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false}));rim.scale.setScalar(1.09);k.add(rim);return k}
+function limb(w,h,c,x,y,par,rimc){const p=new THREE.Group;p.position.set(x,y,0);part(w,h,w,c,0,-h/2,0,p,null,rimc);par.add(p);return p}
+const cat=new THREE.Group;S.add(cat);const FUR='#ffa27a',SH='#E2492F';
+const legL=limb(.3,.5,FUR,-.2,.5,cat),legR=limb(.3,.5,FUR,.2,.5,cat);part(.8,.7,.5,SH,0,.85,0,cat);const armL=limb(.24,.6,SH,-.53,1.18,cat),armR=limb(.24,.6,SH,.53,1.18,cat);
+const head=new THREE.Group;head.position.y=1.65;cat.add(head);part(1,.9,.9,FUR,0,0,0,head,new THREE.MeshLambertMaterial({map:face(FUR),emissive:'#3a1a10'}));
+[-1,1].forEach(d=>{const e=new THREE.Mesh(new THREE.ConeGeometry(.2,.3,4),L(FUR,.5));e.position.set(d*.3,.58,0);e.rotation.y=Math.PI/4;head.add(e)});part(1.04,.12,.94,'#FF7A1A',0,.3,0,head);
+const tail=new THREE.Group;tail.position.set(0,.75,-.25);cat.add(tail);[0,1,2].forEach(i=>part(.16,.16,.22,FUR,0,i*.14,-i*.18,tail));const tailGlow=glow('#FFD21F',.9,.9);tailGlow.position.set(0,.4,-.6);tail.add(tailGlow);
+cat.scale.setScalar(.6);cat.add(at(new THREE.PointLight(0xffd2b8,1.2,6),0,2.2,-1.5));
+// ── 좀비 쥐 (블록 · 초록 회색 · 빨간 눈) ──
+const rats=[];
+function zrat(i){const g=new THREE.Group;S.add(g);const C='#6f8a62',D='#4c6145';
+ const b=part(.9,.6,1.3,C,0,.55,0,g,null,'#8CFF6A');const hd=part(.65,.55,.6,C,0,.75,.85,g,null,'#8CFF6A');
+ [-1,1].forEach(d=>{part(.22,.28,.08,'#c98b9b',d*.25,1.1,.75,g);const e=glow('#FF2A2A',.45,1);e.position.set(d*.15,.85,1.17);g.add(e);BX(.08,.08,.02,new THREE.MeshBasicMaterial({color:'#ff5050'}),d*.15,.85,1.16,g)});
+ BX(.14,.12,.1,new THREE.MeshBasicMaterial({color:'#e8e2cf'}),0,.55,1.16,g);// 이빨
+ const legs=[];[[-.3,.45],[.3,.45],[-.3,-.45],[.3,-.45]].forEach(([x,z])=>{const l=new THREE.Group;l.position.set(x,.35,z);g.add(l);part(.16,.35,.16,D,0,-.17,0,l);legs.push(l)});
+ const tl=new THREE.Group;tl.position.set(0,.55,-.65);g.add(tl);[0,1,2,3].forEach(k=>BX(.08,.08,.3,L('#c98b9b',.3),0,k*.04,-k*.28,tl));
+ g.add(at(glow('#8CFF6A',2.2,.25),0,.6,0));g.scale.setScalar(.85);return {g,legs,tl,off:i}}
+for(let i=0;i<3;i++)rats.push(zrat(i));
+// ── 퀴즈 ──
+const QS=[['태양계에서 가장 큰 행성은?',['목성','토성','지구']],['「일석이조」의 뜻은?',['한 번에 두 가지 이득','돌로 집을 지음','새 두 마리가 싸움']],['물은 몇 도에서 얼까? (1기압)',['0도','4도','-10도']],['「apple」의 뜻은?',['사과','배','포도']],
+ ['무지개 색은 모두 몇 가지?',['7가지','5가지','9가지']],['한글을 만든 왕은?',['세종대왕','태조','정조']],['1년은 몇 주쯤일까?',['52주','48주','60주']],['문어의 다리는 몇 개?',['8개','6개','10개']],
+ ['「우물 안 개구리」의 뜻은?',['넓은 세상을 모르는 사람','물을 좋아하는 사람','노래를 잘하는 사람']],['지구에서 가장 넓은 바다는?',['태평양','대서양','인도양']],['거미의 다리는 몇 개?',['8개','6개','4개']],['「Thank you」의 뜻은?',['고마워요','미안해요','안녕히']]];
+let qi=Math.floor(Math.random()*QS.length),order=[],quiz=false;
+// ── 상태 ──
+let cz=0,cy=0,vy=0,ground=true,v=8,G=14,fruits=0,boostN=0,running=false,ts=1,falling=0,stumble=0,distM=0;const GMAX=20;
+function toast(t,c){const e=$('toast');e.textContent=t;e.style.color=c||'#FFD21F';e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1200)}
+const bump=id=>{const e=$(id);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')};
+const sparks=[];function burst(p,c,n=20){for(let i=0;i<n;i++){const s=glow(c,rnd(.15,.45),1);s.position.copy(p);s.userData.v=new THREE.Vector3(rnd(-3,3),rnd(1,5),rnd(-2,3));S.add(s);sparks.push(s)}}
+function HUD(){const P=STAGES[SI];$('dist').innerHTML=Math.floor(distM)+'<small>m / '+P.goal+'</small>';$('dist').style.setProperty('--c',P.a);$('st').textContent='🧠 '+P.n;$('fr').textContent='🍎 '+fruits;
+ $('zt').textContent='🐀 '+Math.max(0,G).toFixed(0)+'m';$('zb').style.width=Math.max(0,Math.min(100,G/GMAX*100))+'%';$('fb').style.width=(fruits%10)*10+'%';
+ $('vig').style.boxShadow='inset 0 0 120px 30px rgba(255,30,40,'+(G<6?(.55-G*.07).toFixed(2):0)+')'}
+function push(d,msg,c){G=Math.min(GMAX+6,G+d);if(msg)toast(msg,c)}
+// 탭 = 점프
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button,.ov,.qc'))return;$('tip').style.opacity=0;if(!running||quiz)return;if(ground&&!falling){vy=8.6;ground=false;squash=-1}});
+let squash=0;
+function ask(){quiz=true;ts=.28;const [q,ch]=QS[qi%QS.length];qi++;order=[0,1,2].sort(()=>Math.random()-.5);$('qq').textContent=q;const box=$('opts');box.innerHTML='';
+ order.forEach(i=>{const b=document.createElement('button');b.className='opt';b.textContent=ch[i];b.onclick=()=>{if(!quiz)return;quiz=false;
+  if(i===0){b.classList.add('ok');push(7,'정답! 좀비 쥐가 멀어져요 🐀💨','#2EDB57');burst(cat.position.clone().add(new THREE.Vector3(0,1.2,0)),'#2EDB57')}
+  else{b.classList.add('no');[...box.children].forEach((x,j)=>{if(order[j]===0)x.classList.add('ok')});G-=4;toast('땡! 좀비가 다가와요','#FF2A2A')}
+  setTimeout(()=>{$('qc').classList.remove('on');ts=1},i===0?450:1100)};box.appendChild(b)});
+ const qc=$('qc');qc.classList.remove('on');void qc.offsetWidth;qc.classList.add('on')}
+function eat(it){it.m.parent.remove(it.m);it.gone=1;
+ if(it.kind==='q'){burst(it.m.position.clone().add(new THREE.Vector3(0,0,cz)),'#7CF5FF');ask();return}
+ fruits++;bump('fr');burst(new THREE.Vector3(0,cy+1,cz+.5),it.kind==='heart'?'#FF3D9A':'#FF2A2A',8);
+ if(fruits%10===0){boostN++;push(12,'⚡ 부스터! 좀비 쥐가 저 멀리','#FFD21F');burst(new THREE.Vector3(0,1,cz-2),'#FFD21F',40);boostT=1.2}}
+let boostT=0;
+function start(si){SI=si;const P=STAGES[SI];segs.forEach(s=>S.remove(s.g));segs=[];genZ=-12;segN=0;cz=0;cy=0;vy=0;ground=true;v=P.v;G=14;fruits=0;distM=0;falling=0;stumble=0;quiz=false;ts=1;
+ S.fog.color.set(P.fog);S.background.set(P.fog).multiplyScalar(.45);spores.forEach(s=>s.material.color.set([P.a,P.b,'#ffffff'][Math.floor(Math.random()*3)]));
+ gen();HUD();['start','over','clear','map'].forEach(id=>$(id).classList.remove('on'));$('qc').classList.remove('on');running=true;CAM.position.set(0,3.2,-6.5)}
+function gameOver(){running=false;const P=STAGES[SI],k='s'+SI;best[k]=Math.max(best[k]||0,Math.floor(distM));localStorage.setItem('qr_run_best',JSON.stringify(best));
+ $('ovp').innerHTML=P.n+'<br><b style="font-size:22px;color:#fff">'+Math.floor(distM)+'m</b> 달렸어요 · 최고 '+best[k]+'m<br>🍎 '+fruits+'개 · 부스터 '+boostN+'번';$('over').classList.add('on')}
+function stageClear(){running=false;if(SI+1<STAGES.length&&unlocked<SI+2){unlocked=SI+2;localStorage.setItem('qr_run_unlock',unlocked)}
+ $('clh').textContent=(SI+1)+'단계 클리어!';$('clp').innerHTML=SI+1<STAGES.length?'지도에 <b>'+STAGES[SI+1].n+'</b> 이(가) 열렸어요 🔓':'모든 단계를 깼어요! 🎉';$('next').style.display=SI+1<STAGES.length?'':'none';$('clear').classList.add('on')}
+function drawMap(){const l=$('mapl');l.innerHTML='';STAGES.slice().reverse().forEach((P,ri)=>{const i=STAGES.length-1-ri,open=i<unlocked;const d=document.createElement('div');d.className='w '+(open?'open':'lock');d.style.setProperty('--c',P.a);d.style.setProperty('--g',P.a+'66');
+ d.innerHTML=open?'<span>'+P.n+'</span><small>'+(best['s'+i]?'최고 '+best['s'+i]+'m':'도전!')+'</small>':'<span>🔒 '+(i+1)+'단계 · ???</span><small>'+i+'단계 '+STAGES[i-1].goal+'m 달성</small>';
+ if(open)d.onclick=()=>start(i);l.appendChild(d)});$('map').classList.add('on')}
+$('go').onclick=()=>start(SI);$('again').onclick=()=>start(SI);$('next').onclick=()=>start(SI+1);$('mapb').onclick=()=>{if(running&&!quiz){running=false;paused=true}drawMap()};$('ovmap').onclick=drawMap;
+let paused=false;$('mapx').onclick=()=>{$('map').classList.remove('on');if(paused){paused=false;running=true}};
+$('sh').textContent=STAGES[0].n;segs=[];genZ=-12;gen();
+// ── 루프 ──
+let prev=performance.now();CAM.position.set(0,3.2,-6.5);
+(function f(now){const rdt=Math.min(.05,(now-prev)/1000);prev=now;const t=now/1000,dt=rdt*ts;const P=STAGES[SI];
+ if(running){
+  const sp=v*(stumble>0?.55:1)*(falling?0:1);cz+=sp*dt;distM+=sp*dt;v+=dt*.04;
+  // 점프·중력
+  const s=segAt(cz),solid=s&&s.type!=='gap';
+  if(!ground||!solid){vy-=24*dt;cy+=vy*dt;if(cy<=0&&solid&&vy<=0&&!falling){cy=0;vy=0;ground=true;squash=1}else ground=false}
+  if(!solid&&cy<-.3&&!falling){falling=1}
+  if(falling){cy-=8*dt;if(cy<-3.2){let z=cz;for(const q of segs)if(q.z0>cz&&q.type!=='gap'){z=q.z0+.6;break}cz=z;cy=0;vy=0;ground=true;falling=0;G-=6;toast('으악 떨어졌다! 좀비가 다가와요','#FF2A2A');burst(new THREE.Vector3(0,.5,cz),'#7CF5FF',24)}}
+  // 허들
+  for(const q of segs){if(q.hurdle&&!q.hurdle.hit&&Math.abs(q.hurdle.z-cz)<.35&&cy<.75){q.hurdle.hit=1;q.hurdle.g.rotation.x=-1.2;q.hurdle.g.position.y=-.2;stumble=.7;G-=4;toast('쿵! 허들에 걸렸어요','#FF6A1A')}
+   for(const it of q.items){if(!it.gone&&Math.abs(it.z-cz)<.6&&Math.abs(it.y-(cy+.6))<.9)eat(it)}}
+  if(stumble>0)stumble-=dt;
+  // 좀비: 계속 따라옴 (부스터 땐 잠깐 멈춤)
+  if(boostT>0)boostT-=rdt;else G-=P.chase*dt*(quiz?.6:1);
+  if(G<=0){G=0;HUD();gameOver()}else if(distM>=P.goal)stageClear();
+  gen();HUD()}
+ // 냥이
+ cat.position.set(0,cy,cz);const run=running&&ground&&!falling;const sw=run?Math.sin(t*16)*.9:0;legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=ground?-sw:-2.6;armR.rotation.x=ground?sw:-2.6;head.position.y=1.65+(run?Math.abs(Math.sin(t*16))*.05:0);tail.rotation.y=Math.sin(t*8)*.5;
+ cat.rotation.x=stumble>0?.3:0;if(squash>0){squash-=rdt*5;const q=Math.max(0,squash);cat.scale.set(.6*(1+q*.2),.6*(1-q*.22),.6*(1+q*.2))}else cat.scale.setScalar(.6);
+ if(run&&Math.random()<.5){const s=glow('#FFD21F',.3,.7);s.position.set(rnd(-.15,.15),cy+.15,cz-.3);s.userData.v=new THREE.Vector3(0,.4,-1);S.add(s);sparks.push(s)}
+ // 좀비 쥐 위치: 거리 G 만큼 뒤 (가까우면 화면 아래로 보임)
+ rats.forEach((r,i)=>{const back=Math.max(.9,G*.7)+i*1.4,x=[0,-1,1][i]*.75;r.g.position.set(x,0,cz-back);const k=t*14+i;r.legs.forEach((l,j)=>l.rotation.x=Math.sin(k+(j%2?Math.PI:0))*.8);r.g.position.y=Math.abs(Math.sin(k))*.12;r.tl.rotation.y=Math.sin(t*6+i)*.5});
+ // 카메라: 냥이 뒤 위 · 냥이는 가운데
+ const tc=new THREE.Vector3(0,cy*.5+3.1,cz-6.4);CAM.position.lerp(tc,1-Math.pow(.002,rdt));CAM.lookAt(0,cy*.5+1,cz+4);
+ spores.forEach(p=>{if(p.position.z<cz-10)p.position.z+=90;p.material.opacity=.4+.4*Math.sin(t*1.5+p.userData.p)});
+ for(const q of segs)for(const it of q.items)if(!it.gone){it.m.rotation.y=t*2.5;it.m.position.y=it.y+Math.sin(t*3+it.z)*.08}
+ for(let i=sparks.length-1;i>=0;i--){const q=sparks[i];q.userData.v.y-=rdt*4;q.position.addScaledVector(q.userData.v,rdt);q.material.opacity-=rdt*1.3;if(q.material.opacity<=0){S.remove(q);sparks.splice(i,1)}}
+ tailGlow.material.opacity=.6+.3*Math.sin(t*5);
+ R.render(S,CAM);requestAnimationFrame(f)})(performance.now());
+</script></body></html>
