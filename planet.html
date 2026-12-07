@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>퀴즈런 · 뇌 속 작은 별 (샘플)</title>
+
+<style>
+html,body{margin:0;height:100%;background:#05030f;overflow:hidden;font-family:"Noto Sans KR",system-ui,sans-serif;color:#f2f2f2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.hud b{font-size:15px;display:block}.hud small{font-size:12px;color:#9a93b8}
+.meter{text-align:right}.meter b{font-size:22px;color:#FFD21F}
+.tip{position:fixed;left:50%;top:76px;transform:translateX(-50%);font-size:12px;color:#c9c2e6;background:rgba(20,14,40,.7);border:1px solid rgba(255,255,255,.12);padding:7px 13px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .6s}
+.pick{position:fixed;left:0;right:0;bottom:62px;display:flex;justify-content:center;gap:8px;padding:0 10px}
+.pick button{font:inherit;font-size:13px;color:#f2f2f2;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:8px 13px;cursor:pointer}
+.pick button.on{color:#05030f;font-weight:700;border-color:transparent}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(8,5,20,.92);border-top:1px solid rgba(255,255,255,.08);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}.tabs a{flex:1;text-align:center;font-size:13px;color:#7d7699;padding:6px}.tabs a.on{color:#fff;font-weight:700}
+.say{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.7);opacity:0;font-size:20px;font-weight:800;text-shadow:0 0 16px currentColor;transition:all .35s;pointer-events:none;white-space:nowrap}
+.say.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style></head><body>
+<div class="hud"><div><b>뇌 속 작은 별</b><small>생각 친구들이 사는 별을 돌아다녀요</small></div><div class="meter"><b id="lit">0</b><small> / <span id="tot">0</span> 반짝</small></div></div>
+<div class="tip" id="tip">화면 왼쪽·오른쪽을 누르고 있으면 방향을 바꿔요</div>
+<div class="pick" id="pick"></div>
+<nav class="tabs"><a>🧠 퀴즈</a><a class="on">🏃 달려</a></nav>
+<div class="say" id="say"></div>
+<script src="lib/three.min.js"></script>
+<script>
+// ── 기본 ──
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));document.body.prepend(R.domElement);
+const S=new THREE.Scene;S.background=new THREE.Color('#05030f');S.fog=new THREE.FogExp2('#07041a',.02);
+const CAM=new THREE.PerspectiveCamera(55,1,.1,300);
+const fit=()=>{R.setSize(innerWidth,innerHeight);CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix()};fit();addEventListener('resize',fit);
+S.add(new THREE.HemisphereLight(0xc9bfff,0x1a0f3a,.85));const key=new THREE.DirectionalLight(0xffffff,.75);S.add(key,key.target);
+const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const glow=(col,size,op=1)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(size,size,1);return m};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+// Monnday 형광 8색 (화남·신남·기쁨·좋음·슬픔·우울·뿌듯·피곤)
+const NEON=['#FF2A2A','#FF6A1A','#FFD21F','#2EDB57','#2340FF','#6B2CFF','#FF3D9A','#BDBDC4'];
+// ── 점토 재질 · 캡슐 · 눈 ──
+const CL=(c,e=.28)=>new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:0,emissive:new THREE.Color(c).multiplyScalar(e)});
+function capsule(r,len,seg=22){const p=[];for(let i=0;i<=8;i++){const a=-Math.PI/2+i/8*Math.PI/2;p.push(new THREE.Vector2(Math.cos(a)*r+1e-4,Math.sin(a)*r-len/2))}for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;p.push(new THREE.Vector2(Math.cos(a)*r+1e-4,Math.sin(a)*r+len/2))}return new THREE.LatheGeometry(p,seg)}
+const M=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);par.add(m);return m};
+const EW=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.2,emissive:'#555555'}),EB=new THREE.MeshBasicMaterial({color:'#120f1c'});
+const EYES=[];
+function eye(par,x,y,z,r){const g=new THREE.Group;g.position.set(x,y,z);par.add(g);g.add(new THREE.Mesh(new THREE.SphereGeometry(r,18,12),EW));const p=new THREE.Mesh(new THREE.SphereGeometry(r*.48,12,8),EB);p.position.z=r*.64;g.add(p);g.userData.b=rnd(2,6);EYES.push(g);return g}
+// ── 별 (구) ──
+const RAD=12;
+const D=(x,y,z)=>.35*Math.sin(x*.55+1)*Math.sin(y*.5+2)*Math.sin(z*.6);
+const surf=n=>RAD+D(n.x*RAD,n.y*RAD,n.z*RAD);
+const pg=new THREE.IcosahedronGeometry(RAD,12);{const a=pg.attributes.position,v=new THREE.Vector3;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).normalize();v.multiplyScalar(surf(v));a.setXYZ(i,v.x,v.y,v.z)}pg.computeVertexNormals()}
+const planet=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({color:'#1b1342',roughness:.9,emissive:'#0c0726',flatShading:true}));S.add(planet);
+S.add(glow('#6b4cff',RAD*3.3,.32));
+// 별 표면 빛 결 (주름)
+const tan=n=>new THREE.Vector3().crossVectors(n,new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1))).normalize();
+function step(n,f,d){n.addScaledVector(f,d/RAD).normalize();f.sub(n.clone().multiplyScalar(f.dot(n))).normalize()}
+for(let i=0;i<46;i++){const n=new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),f=tan(n),pts=[];
+ for(let k=0;k<26;k++){pts.push(n.clone().multiplyScalar(surf(n)+.04));f.applyAxisAngle(n,rnd(-.5,.5));step(n,f,.7)}
+ S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:NEON[i%8],transparent:true,opacity:.28})))}
+// 우주 빛 가루
+const spores=[];for(let i=0;i<220;i++){const n=new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();const s=glow(NEON[i%8],rnd(.12,.32),rnd(.4,.9));s.position.copy(n.multiplyScalar(RAD+rnd(.6,9)));s.userData={p:rnd(0,6.28)};S.add(s);spores.push(s)}
+// 표면에 세우기 (위 = 별 바깥쪽)
+const Yv=new THREE.Vector3(0,1,0);
+function place(o,n,f){const r=new THREE.Vector3().crossVectors(n,f).normalize(),ff=new THREE.Vector3().crossVectors(r,n);o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r,n,ff));o.position.copy(n).multiplyScalar(surf(n))}
+// ── 생각 기둥 (가까이 가면 반짝) ──
+const posts=[];
+function post(n,c){const g=new THREE.Group;place(g,n,tan(n));S.add(g);const mats=[];
+ const h=rnd(1.6,2.8);const st=M(capsule(.16,h),CL('#3a2f6e',.15),0,h/2+.16,0,g);mats.push(st.material);
+ const top=M(new THREE.IcosahedronGeometry(.42,1),CL('#3a2f6e',.15),0,h+.6,0,g);top.material.flatShading=true;mats.push(top.material);
+ const ring=M(new THREE.TorusGeometry(.6,.05,8,36),CL('#3a2f6e',.15),0,h+.6,0,g);ring.rotation.x=Math.PI/2.4;mats.push(ring.material);
+ const hal=glow(c,.001,.8);hal.position.y=h+.6;g.add(hal);
+ const p={g,mats,top,ring,hal,c:new THREE.Color(c),dim:new THREE.Color('#3a2f6e'),k:0,lit:0,w:n.clone().multiplyScalar(RAD)};posts.push(p)}
+for(let i=0;i<14;i++){const n=new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();post(n,NEON[i%7])}
+document.getElementById('tot').textContent=posts.length;
+// ── 친구들: 여러 도형이 합쳐진 몸 ──
+// 모두 {g(표면에 세우는 틀), body(출렁이는 몸), tick(t,mov)} · 걷는 대신 통통 뛰거나 미끄러짐
+function F_stack(c1,c2){ // 쌓기 — 공 셋을 눈사람처럼 · 꼭대기에 콘
+ const g=new THREE.Group,body=new THREE.Group;g.add(body);
+ const a=M(new THREE.SphereGeometry(.5,24,16),CL(c1),0,.5,0,body),b=M(new THREE.SphereGeometry(.38,24,16),CL(c2),0,1.2,0,body),cc=M(new THREE.SphereGeometry(.27,20,14),CL(c1),0,1.72,0,body);
+ const hat=M(new THREE.ConeGeometry(.16,.4,20),CL(c2),0,2.12,0,body);
+ eye(b,-.14,.08,.31,.12);eye(b,.14,.08,.31,.12);
+ return {g,body,name:'쌓기',tick:(t,m)=>{const k=Math.sin(t*(m?9:3));a.scale.set(1+k*.06,1-k*.08,1+k*.06);b.position.x=Math.sin(t*(m?9:3)+1)*.07;cc.position.x=Math.sin(t*(m?9:3)+2)*.12;hat.position.x=cc.position.x*1.3;hat.rotation.z=-cc.position.x}}}
+function F_tall(c1,c2){ // 길쭉이 — 긴 캡슐 + 두툼한 입술 도넛 + 머리 위 고리
+ const g=new THREE.Group,body=new THREE.Group;g.add(body);
+ M(capsule(.36,1.4),CL(c1),0,1.06,0,body);
+ const lip=M(new THREE.TorusGeometry(.17,.09,12,24),CL(c2),0,1.3,.34,body);lip.scale.set(1.5,.7,1);
+ const halo=M(new THREE.TorusGeometry(.32,.055,10,30),CL('#ffffff',.5),0,2.25,0,body);halo.rotation.x=Math.PI/2;
+ eye(body,-.13,1.62,.3,.12);eye(body,.13,1.62,.3,.12);
+ return {g,body,name:'길쭉이',tick:(t,m)=>{body.rotation.z=Math.sin(t*(m?6:1.3))*(m?.18:.1);halo.position.y=2.25+Math.sin(t*2)*.08;halo.rotation.z=t}}}
+function F_rings(c1,c2){ // 용수철 — 도넛 넷을 쌓은 몸 + 공 머리 · 늘었다 줄었다
+ const g=new THREE.Group,body=new THREE.Group;g.add(body);const rings=[];
+ for(let i=0;i<4;i++){const r=M(new THREE.TorusGeometry(.44-i*.05,.16,14,30),CL(i%2?c2:c1),0,.18,0,body);r.rotation.x=Math.PI/2;rings.push(r)}
+ const head=M(new THREE.SphereGeometry(.36,22,16),CL(c2),0,1.4,0,body);eye(head,-.13,.06,.29,.11);eye(head,.13,.06,.29,.11);
+ return {g,body,name:'용수철',tick:(t,m)=>{const k=(Math.sin(t*(m?8:2.4))+1)/2,gap=.2+k*.16;rings.forEach((r,i)=>{r.position.y=.18+i*gap;r.rotation.z=t*(i%2?1:-1)});head.position.y=.18+3*gap+.48;head.rotation.z=Math.sin(t*2.4)*.15}}}
+function F_cube(c1,c2){ // 깍둑 — 둥근 상자 몸 + 원통 다리 둘 + 큰 눈 하나 + 안테나
+ const g=new THREE.Group,body=new THREE.Group;g.add(body);
+ const bx=M(new THREE.BoxGeometry(.9,.8,.8,4,4,4),CL(c1),0,.85,0,body);{const a=bx.geometry.attributes.position,v=new THREE.Vector3;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);const s=v.clone().normalize().multiplyScalar(.62);v.lerp(s,.35);a.setXYZ(i,v.x,v.y,v.z)}bx.geometry.computeVertexNormals()}
+ const lL=M(new THREE.CylinderGeometry(.1,.1,.45,14),CL(c2),-.22,.25,0,body),lR=M(new THREE.CylinderGeometry(.1,.1,.45,14),CL(c2),.22,.25,0,body);
+ eye(body,0,.95,.4,.2);const ant=M(new THREE.CylinderGeometry(.03,.03,.4,8),CL(c2),0,1.4,0,body);const bulb=M(new THREE.SphereGeometry(.1,14,10),CL(c2,.8),0,1.62,0,body);
+ return {g,body,name:'깍둑',tick:(t,m)=>{const s=Math.sin(t*(m?10:2));lL.position.y=.25+(m?Math.max(0,s)*.15:0);lR.position.y=.25+(m?Math.max(0,-s)*.15:0);bx.rotation.z=s*.06;ant.rotation.z=Math.sin(t*5)*.3;bulb.position.x=Math.sin(t*5)*.06}}}
+function F_cloud(c1,c2){ // 뭉게 — 공 다섯이 붙은 구름 몸 + 콘 코 · 젤리처럼 출렁
+ const g=new THREE.Group,body=new THREE.Group;g.add(body);
+ [[0,.6,0,.58],[-.48,.42,.05,.4],[.48,.45,.02,.42],[-.2,1.08,-.05,.38],[.25,1.1,-.08,.34]].forEach(([x,y,z,r],i)=>M(new THREE.SphereGeometry(r,22,16),CL(i%2?c2:c1),x,y,z,body));
+ const nose=M(new THREE.ConeGeometry(.12,.32,18),CL('#ffffff',.4),0,.62,.62,body);nose.rotation.x=Math.PI/2;
+ eye(body,-.18,.9,.45,.13);eye(body,.18,.9,.45,.13);
+ return {g,body,name:'뭉게',tick:(t,m)=>{const k=Math.sin(t*(m?8:2.6));body.scale.set(1+k*.07,1-k*.09,1+k*.07)}}}
+function F_dome(c1,c2){ // 반달 — 반구 몸 + 고깔 + 눈 셋 · 미끄러지듯
+ const g=new THREE.Group,body=new THREE.Group;g.add(body);
+ M(new THREE.SphereGeometry(.75,28,18,0,Math.PI*2,0,Math.PI/2),CL(c1),0,0,0,body);
+ const hat=M(new THREE.ConeGeometry(.25,.6,22),CL(c2),0,1,0,body);const pom=M(new THREE.SphereGeometry(.1,12,10),CL('#ffffff',.4),0,1.34,0,body);
+ [-.26,0,.26].forEach((x,i)=>eye(body,x,.42+(i===1?.08:0),.56,.11));
+ return {g,body,name:'반달',tick:(t,m)=>{hat.rotation.z=Math.sin(t*(m?7:2))*.2;pom.position.x=Math.sin(t*(m?7:2))*.2;body.scale.y=1+Math.sin(t*(m?7:2.2))*.05}}}
+const KINDS=[['쌓기',F_stack],['길쭉이',F_tall],['용수철',F_rings],['깍둑',F_cube],['뭉게',F_cloud],['반달',F_dome]];
+// ── 걷는 친구 = 표면 위의 점 + 방향 ──
+const walkers=[];
+function walker(o,n,spd){S.add(o.g);const w={o,n,f:tan(n),spd,turn:0,pause:0,joy:0,hop:rnd(0,6)};place(o.g,n,w.f);walkers.push(w);return w}
+let ci=0;for(let i=0;i<12;i++){const [nm,fn]=KINDS[i%6];const c1=NEON[(ci++)%8],c2=NEON[(ci+2)%8];const n=new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();walker(fn(c1,c2),n,rnd(.8,1.5))}
+// 하늘을 도는 큰 친구 (멀리)
+const sky=F_cloud('#6B2CFF','#2340FF');sky.g.scale.setScalar(2.4);S.add(sky.g);
+// ── 내 캐릭터 ──
+const me={n:new THREE.Vector3(0,1,0),f:new THREE.Vector3(0,0,1),spd:2.6,o:null,pick:0};
+const meLight=new THREE.PointLight(0xffffff,.9,7);S.add(meLight);
+function setMe(k){if(me.o)S.remove(me.o.g);const [nm,fn]=KINDS[k];me.o=fn(...[[NEON[2],NEON[6]],[NEON[1],NEON[4]],[NEON[3],NEON[5]],[NEON[6],NEON[2]],[NEON[4],NEON[3]],[NEON[5],NEON[1]]][k]);S.add(me.o.g);me.pick=k;
+ document.querySelectorAll('.pick button').forEach((b,i)=>{b.classList.toggle('on',i===k);b.style.background=i===k?NEON[[2,1,3,6,4,5][i]]:''})}
+const pk=document.getElementById('pick');KINDS.forEach(([nm],i)=>{const b=document.createElement('button');b.textContent=nm;b.onclick=e=>{e.stopPropagation();setMe(i)};pk.appendChild(b)});setMe(0);
+// ── 손가락: 왼쪽/오른쪽 누르고 있으면 방향 ──
+let steer=0;const down=e=>{if(e.target.closest&&e.target.closest('.pick'))return;steer=e.clientX<innerWidth/2?1:-1;document.getElementById('tip').style.opacity=0};
+addEventListener('pointerdown',down);addEventListener('pointerup',()=>steer=0);addEventListener('pointercancel',()=>steer=0);
+// ── 만나면 인사 ──
+const SAY=['안녕!','반가워~','또 왔네!','같이 가자!','오늘도 반짝!'];const sayEl=document.getElementById('say');let sayT=0;
+function hello(w){w.joy=1;sayEl.textContent=SAY[Math.floor(Math.random()*SAY.length)];sayEl.style.color=NEON[walkers.indexOf(w)%8];sayEl.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>sayEl.classList.remove('on'),1100)}
+// ── 루프 ──
+let prev=performance.now(),litN=0;const tmp=new THREE.Vector3;
+(function f(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const t=now/1000;
+ // 나
+ me.f.applyAxisAngle(me.n,steer*1.7*dt);step(me.n,me.f,me.spd*dt);place(me.o.g,me.n,me.f);
+ const hop=Math.abs(Math.sin(t*8));me.o.body.position.y=hop*.28;me.o.body.scale.set(1+(1-hop)*.08,1-(1-hop)*.1+hop*.04,1+(1-hop)*.08);me.o.tick(t,1);
+ const mp=me.o.g.position;meLight.position.copy(mp).addScaledVector(me.n,2.5);
+ // 친구들
+ walkers.forEach(w=>{if(w.pause>0){w.pause-=dt}else{w.turn+=rnd(-1,1)*dt*3;w.turn=Math.max(-1.2,Math.min(1.2,w.turn));w.f.applyAxisAngle(w.n,w.turn*dt);step(w.n,w.f,w.spd*dt);if(Math.random()<dt*.15)w.pause=rnd(1,3)}
+  const mov=w.pause<=0;place(w.o.g,w.n,w.f);const h=mov?Math.abs(Math.sin(t*6+w.hop)):0;w.o.body.position.y=h*.18;
+  if(w.joy>0){w.joy-=dt*1.4;w.o.body.position.y+=Math.sin((1-Math.max(0,w.joy))*Math.PI)*.9;w.o.body.rotation.y=(1-w.joy)*Math.PI*2}else w.o.body.rotation.y=0;
+  w.o.tick(t+w.hop,mov);const d=w.o.g.position.distanceTo(mp);if(d<2.2&&!w.near){w.near=1;hello(w)}else if(d>4)w.near=0});
+ // 하늘 친구
+ const sa=t*.08;sky.g.position.set(Math.cos(sa)*(RAD+9),Math.sin(sa*1.3)*6,Math.sin(sa)*(RAD+9));sky.g.lookAt(0,0,0);sky.g.rotateX(-Math.PI/2);sky.tick(t,0);
+ // 기둥: 가까이 가면 색이 번지고 오래 반짝
+ posts.forEach((p,i)=>{if(!p.lit&&p.g.position.distanceTo(mp)<2.6){p.lit=1;litN++;document.getElementById('lit').textContent=litN}
+  p.k+=((p.lit?1:0)-p.k)*Math.min(1,dt*1.5);const c=p.dim.clone().lerp(p.c,p.k);p.mats.forEach(m=>{m.color.copy(c);m.emissive.copy(p.c).multiplyScalar(.1+p.k*.45)});
+  p.top.rotation.y=t*.6;p.ring.rotation.z=t*(.5+p.k);const br=.4+.2*Math.sin(t*1.6+i);p.hal.scale.setScalar(1+p.k*3+br);p.hal.material.opacity=.25+p.k*.6});
+ // 눈: 카메라를 봄 · 가끔 깜빡
+ EYES.forEach(e=>{e.lookAt(CAM.position);e.userData.b-=dt;if(e.userData.b<0){e.scale.y=Math.max(.1,e.scale.y-dt*20);if(e.userData.b<-.12){e.userData.b=rnd(2,6)}}else e.scale.y=Math.min(1,e.scale.y+dt*12)});
+ spores.forEach(s=>{s.material.opacity=.45+.4*Math.sin(t*1.5+s.userData.p)});
+ // 카메라: 뒤 위에서 따라감 · 위쪽 = 별 바깥
+ const want=mp.clone().addScaledVector(me.n,5).addScaledVector(me.f,-7.5);CAM.position.lerp(want,1-Math.pow(.03,dt));CAM.up.lerp(me.n,1-Math.pow(.03,dt)).normalize();
+ CAM.lookAt(tmp.copy(mp).addScaledVector(me.n,1.3).addScaledVector(me.f,2.5));
+ key.position.copy(CAM.position).addScaledVector(me.n,8);key.target.position.copy(mp);
+ R.render(S,CAM);requestAnimationFrame(f)})(performance.now());
+// 처음 카메라 바로 자리
+CAM.position.set(0,RAD+5,-7.5);
+</script></body></html>
