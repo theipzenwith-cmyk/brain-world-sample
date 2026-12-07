@@ -37,7 +37,7 @@ canvas{display:block;touch-action:none}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(6,4,16,.94);border-top:1px solid rgba(255,255,255,.08);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:3}.tabs a{flex:1;text-align:center;font-size:13px;color:#7d7699;padding:6px}.tabs a.on{color:#fff;font-weight:700}
 </style></head><body>
 <div class="top"><div><div class="fl" id="fl">0<small>층</small></div><div class="wn" id="wn"></div></div>
- <div class="rt"><span class="chip" id="cn">🪙 0</span><span class="chip" id="ms">🐭 0</span><span class="chip" id="hp">❤️ 3</span><button class="chip" id="mapb">🗺️</button></div></div>
+ <div class="rt"><span class="chip" id="cn">🪙 0</span><span class="chip" id="ms">🐭 0</span><span class="chip" id="hp">❤️ 3</span><button class="chip" id="colb">🎨</button><button class="chip" id="mapb">🗺️</button></div></div>
 <div class="tip" id="tip">톡 누르면 점프 · 「?」 열매를 먹으면 문제가 나와요</div>
 <div class="qc" id="qc"><div class="who" id="who"></div><div class="qq" id="qq"></div><div id="opts"></div><div class="ex" id="ex"></div>
  <div class="row"><span id="rw"></span><button class="hint" id="hint">💡 힌트 ❤️1</button></div></div>
@@ -130,6 +130,15 @@ function arm(d){const g=new THREE.Group;g.position.set(d*.56,.78,.05);bodyG.add(
 const armL=arm(-1),armR=arm(1);
 const tail=new THREE.Group;tail.position.set(0,.4,-.55);bodyG.add(tail);[[0,0,0,.13],[0,.16,-.1,.12],[0,.33,-.13,.11],[0,.5,-.1,.1]].forEach(([x,y,z,r])=>furry(new THREE.SphereGeometry(r,12,10),FUR,tail,6,.05).position.set(x,y,z));
 const tailGlow=glow('#FFD21F',.8,.9);tailGlow.position.set(0,.62,-.08);tail.add(tailGlow);
+// 형광 색 입히기 (Monnday 감정 8색 톤 · 모양은 우리 냥이)
+const NEON8=[['신남','#FF6A1A'],['기쁨','#FFD21F'],['좋음','#2EDB57'],['뿌듯','#FF3D9A'],['슬픔','#2340FF'],['우울','#6B2CFF'],['화남','#FF2A2A'],['피곤','#BDBDC4']];
+const catMats={body:[],belly:[],dark:[]};
+bodyG.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color)return;const h=o.material.color.getHexString();if(h===new THREE.Color(FUR).getHexString())catMats.body.push(o.material);else if(h===new THREE.Color(CREAM).getHexString())catMats.belly.push(o.material);else if(h==='e8774f')catMats.dark.push(o.material)});
+const aura=glow('#FF6A1A',3.2,.5);aura.position.set(0,.8,-.3);cat.add(aura);
+let ci=0;function setCatColor(i){ci=i;const c=new THREE.Color(NEON8[i][1]);
+ catMats.body.forEach(m=>{m.color.copy(c);m.emissive.copy(c).multiplyScalar(.75)});catMats.belly.forEach(m=>{m.color.copy(c).lerp(new THREE.Color('#ffffff'),.55);m.emissive.copy(m.color).multiplyScalar(.6)});
+ catMats.dark.forEach(m=>{m.color.copy(c).multiplyScalar(.7);m.emissive.copy(m.color).multiplyScalar(.6)});aura.material.color.copy(c);tailGlow.material.color.copy(c).lerp(new THREE.Color('#ffffff'),.4)}
+setCatColor(0);
 cat.scale.setScalar(CS);const catLight=new THREE.PointLight(0xffd2b8,1.6,5);catLight.position.set(0,2,-1.4);cat.add(catLight);
 // ── 퀴즈 ──
 const QS=[['태양계에서 가장 큰 행성은?',['목성','토성','지구'],'목성은 지구가 1,300개쯤 들어갈 만큼 커요'],['「일석이조」의 뜻은?',['한 번에 두 가지 이득','돌로 집을 지음','새 두 마리가 싸움'],'돌 하나로 새 두 마리를 잡는다는 말이에요'],
@@ -173,6 +182,7 @@ const npcs=[];
 function section(){const P=pal(K),f=FRIENDS[Math.floor(K/10)%FRIENDS.length];banner(P.n,'빛의 색이 바뀌었어요',P.a);
  const p=plats[K],g=f[1](P.a,P.b);g.scale.setScalar(.6);g.position.set(p.x>0?-2.5:2.5,p.y+.1,.4);g.rotation.y=Math.PI;S.add(g);npcs.push({g,t:0});setTimeout(()=>toast('📖 새 친구 「'+f[0]+'」 도감 등록!',P.b),1700);
  if(K===20)$('mapb').classList.add('glow')}
+$('colb').onclick=()=>{setCatColor((ci+1)%NEON8.length);toast('🎨 '+NEON8[ci][0],NEON8[ci][1])};
 $('mapb').onclick=()=>{$('mapb').classList.remove('glow');$('map').classList.add('on')};$('mapx').onclick=()=>$('map').classList.remove('on');
 for(let k=0;k<10;k++)build(k);cat.position.set(0,.12,0);plats[0].met=1;{const g=FRIENDS[0][1](PAL[0].a,PAL[0].b);g.scale.setScalar(.6);g.position.set(2.5,.1,.4);g.rotation.y=Math.PI;S.add(g);npcs.push({g,t:0})}
 setHUD();
